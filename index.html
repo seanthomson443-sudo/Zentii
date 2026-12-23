@@ -178,6 +178,12 @@
     .z-frame { position: relative; display: inline-block; flex-shrink: 0; line-height: 1; vertical-align: middle; }
     .z-frame-in { position: absolute; inset: 7%; border-radius: 22%; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; }
     .z-frame > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+    .game-link { color: var(--text-primary); }
+    .game-link .game-hint { color: var(--text-secondary); }
+    .game-link:hover { background: var(--bg-surface-muted); }
+    .game-link.active { background: #4F46E5; color: #fff; }
+    .game-link.active .game-hint { color: #E0E7FF; }
+
     .z-drop summary { list-style: none; }
     .z-drop summary::-webkit-details-marker { display: none; }
     .z-drop[open] .z-chevron { transform: rotate(180deg); }
@@ -261,17 +267,13 @@
 
     <!-- Navigation Tabs -->
     <div class="border-t" style="border-color: var(--border);">
-      <nav id="tabRow" aria-label="Main navigation" class="mx-auto flex max-w-6xl flex-wrap justify-center gap-1 px-3 py-2 lg:flex-nowrap lg:justify-between lg:overflow-x-auto lg:px-4">
-        <button data-tab="hub" onclick="switchTab('hub')" class="nav-tab active shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">Hub</button>
-        <button data-tab="zentii" onclick="switchTab('zentii')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">Zentii Arena</button>
-        <button data-tab="pir" onclick="switchTab('pir')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">How Expensive?</button>
-        <button data-tab="top10" onclick="switchTab('top10')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">Blind Top 10</button>
-        <button data-tab="hl" onclick="switchTab('hl')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">Higher or Lower</button>
-        <button data-tab="order" onclick="switchTab('order')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">In Order</button>
-        <button data-tab="mix" onclick="switchTab('mix')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">Mix</button>
-        <button data-tab="daily" onclick="switchTab('daily')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">Daily</button>
-        <button data-tab="shop" onclick="switchTab('shop')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">Shop</button>
-        <button data-tab="stats" onclick="switchTab('stats')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">Stats</button>
+      <nav id="tabRow" aria-label="Main navigation" class="relative mx-auto flex max-w-6xl justify-between px-3 py-2 sm:justify-center sm:gap-3">
+        <button data-tab="hub" onclick="switchTab('hub')" class="nav-tab active shrink-0 rounded-lg px-2 py-2 text-sm font-bold min-[360px]:px-3 sm:px-5">Hub</button>
+        <button data-tab="daily" onclick="switchTab('daily')" class="nav-tab shrink-0 rounded-lg px-2 py-2 text-sm font-bold min-[360px]:px-3 sm:px-5">Daily</button>
+        <button id="gamesBtn" onclick="toggleGames()" aria-expanded="false" aria-controls="gamesMenu" class="nav-tab shrink-0 rounded-lg px-2 py-2 text-sm font-bold min-[360px]:px-3 sm:px-5 flex items-center gap-1.5">Games <svg class="h-3.5 w-3.5 transition-transform" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"></path></svg></button>
+        <button data-tab="shop" onclick="switchTab('shop')" class="nav-tab shrink-0 rounded-lg px-2 py-2 text-sm font-bold min-[360px]:px-3 sm:px-5">Shop</button>
+        <button data-tab="stats" onclick="switchTab('stats')" class="nav-tab shrink-0 rounded-lg px-2 py-2 text-sm font-bold min-[360px]:px-3 sm:px-5">Stats</button>
+        <div id="gamesMenu" class="z-card absolute left-1/2 top-full z-10 mt-1 hidden max-h-[70vh] w-[calc(100%-1.5rem)] max-w-xl -translate-x-1/2 grid-cols-1 gap-1 overflow-y-auto rounded-2xl p-2 shadow-2xl sm:grid-cols-2"></div>
       </nav>
     </div>
   </header>
@@ -2214,12 +2216,28 @@
     }
 
     function setActiveTabUI(tab) {
-      document.querySelectorAll('.nav-tab').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.tab === tab);
-        const row = btn.parentElement;
-        if (btn.dataset.tab === tab && row.scrollWidth > row.clientWidth) row.scrollTo({ left: btn.offsetLeft - row.offsetLeft - 60, behavior: 'smooth' });
+      document.querySelectorAll('#tabRow [data-tab]').forEach(btn => {
+        const on = btn.dataset.tab === tab;
+        btn.classList.toggle('active', on);
+        if (on) btn.setAttribute('aria-current', 'page'); else btn.removeAttribute('aria-current');
       });
+      document.getElementById('gamesBtn').classList.toggle('active', !!document.querySelector('#gamesMenu .active'));
     }
+
+    // The Games dropdown in the top menu
+    function toggleGames(open = document.getElementById('gamesMenu').classList.contains('hidden')) {
+      const menu = document.getElementById('gamesMenu'), btn = document.getElementById('gamesBtn');
+      menu.classList.toggle('hidden', !open);
+      menu.classList.toggle('grid', open);
+      btn.setAttribute('aria-expanded', open);
+      btn.querySelector('svg').classList.toggle('rotate-180', open);
+    }
+    document.addEventListener('click', e => { if (!e.target.closest('#gamesBtn')) toggleGames(false); }, true);
+    document.addEventListener('keydown', e => {
+      if (e.key !== 'Escape' || document.getElementById('gamesMenu').classList.contains('hidden')) return;
+      toggleGames(false);
+      document.getElementById('gamesBtn').focus();
+    });
 
     function switchTab(tab) {
       playTone(480, 0.04);
@@ -2253,6 +2271,8 @@
     const POOLS = { zentii: ZENTII_POOL, pir: PRICE_POOL, top10: TOP10_POOL };
     const isQuick = t => t === 'hl' || t === 'order';
     const MIX_MODE = { name: 'Mix', icon: '🎲', tint: 'rose', how: 'A bit of everything. Each round is a different game, picked from all five.' };
+    const GAME_HINTS = { zentii: 'Estimate the number', pir: "Guess the price, don't go over", top10: 'Name what is on the list', hl: 'Does it cost more or less?', order: 'Sort from cheapest to priciest', mix: 'A different game each round' };
+    document.getElementById('gamesMenu').innerHTML = Object.entries({ ...MODES, mix: MIX_MODE }).map(([k, m]) => `<button data-tab="${k}" onclick="switchTab('${k}')" class="game-link flex items-center gap-3 rounded-xl px-3 py-2.5 text-left"><span class="text-2xl" aria-hidden="true">${m.icon}</span><span><span class="block text-sm font-extrabold">${m.name}</span><span class="game-hint block text-xs">${GAME_HINTS[k]}</span></span></button>`).join('');
     const CAT_ICONS = { all: '🌐', geo: '🗺️', science: '🔬', sports: '🏅', screen: '🎬', games: '🎮', history: '🏛️', life: '🛒' };
     const TINTS = { indigo: 'bg-indigo-500/10', amber: 'bg-amber-500/10', emerald: 'bg-emerald-500/10', sky: 'bg-sky-500/10', violet: 'bg-violet-500/10', rose: 'bg-rose-500/10' };
     let modeRounds = 5;
