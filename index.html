@@ -242,7 +242,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"></path>
           </svg>
           <span class="hidden sm:inline z-text-primary">Friends</span>
-          <span id="friendCountBadge" class="rounded-full bg-indigo-600 px-1.5 py-0.5 text-[10px] font-bold text-white">0</span>
+          <span id="friendCountBadge" class="hidden rounded-full bg-indigo-600 px-1.5 py-0.5 text-[10px] font-bold text-white">0</span>
         </button>
 
         <button onclick="openAccountModal()" class="z-card flex h-9 items-center gap-2 rounded-xl px-2 text-xs font-bold hover:border-indigo-400 sm:pr-3">
@@ -423,6 +423,7 @@
           <div>
             <h3 class="mb-3 text-xs font-bold uppercase tracking-wider z-text-muted">Players in Lobby</h3>
             <div id="lobbyPlayersList" class="space-y-2"></div>
+            <button onclick="openFriendsDrawer()" class="mt-3 w-full rounded-xl border border-dashed py-3 text-sm font-bold text-indigo-600 hover:bg-indigo-500/5 dark:text-indigo-400" style="border-color: var(--border-strong);">Invite friends</button>
           </div>
           <div class="space-y-4">
             <div>
@@ -590,15 +591,19 @@
       <div class="flex items-center justify-between border-b pb-4" style="border-color: var(--border);">
         <div>
           <h2 class="text-lg font-extrabold z-text-primary">Friends</h2>
-          <p class="text-xs z-text-muted">A list of who you play with, saved on this device.</p>
+          <p id="friendsWho" class="mt-0.5 text-sm z-text-secondary"></p>
         </div>
-        <button onclick="closeFriendsDrawer()" class="z-card-muted flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold z-text-secondary">✕</button>
+        <button onclick="closeFriendsDrawer()" aria-label="Close" class="z-card-muted flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-sm font-bold z-text-secondary">✕</button>
       </div>
-      <div class="mt-4 flex gap-2">
-        <input id="addFriendInput" type="text" placeholder="Friend's name" class="z-input min-w-0 flex-1 rounded-xl px-3 py-2 text-xs font-semibold" />
-        <button onclick="addFriend()" class="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700">Add</button>
-      </div>
-      <div id="friendsList" class="mt-4 flex-1 space-y-2 overflow-y-auto"></div>
+      <form id="friendAddForm" onsubmit="event.preventDefault(); addFriend(this)" class="mt-4 hidden">
+        <label class="text-sm font-bold z-text-primary" for="friendName">Add a friend</label>
+        <div class="mt-1.5 flex gap-2">
+          <input id="friendName" name="friend" type="text" maxlength="17" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="Their username" class="z-input min-w-0 flex-1 rounded-xl px-3.5 py-2.5 text-base font-semibold" />
+          <button type="submit" class="rounded-xl bg-indigo-600 px-5 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-60">Add</button>
+        </div>
+        <p id="friendNote" class="mt-2 hidden text-sm font-semibold z-text-secondary" role="status"></p>
+      </form>
+      <div id="friendsList" class="mt-5 flex-1 space-y-5 overflow-y-auto"></div>
     </aside>
   </div>
 
@@ -682,6 +687,9 @@
     <div onclick="closeAppModal()" class="modal-backdrop absolute inset-0"></div>
     <div id="appModalBody" class="z-card relative max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-3xl p-5 shadow-2xl sm:p-7"></div>
   </div>
+
+  <!-- ROOM INVITE FROM A FRIEND -->
+  <div id="inviteBar" class="z-card fixed left-1/2 top-20 z-50 hidden w-[calc(100%-1.5rem)] max-w-md -translate-x-1/2 items-center gap-2 rounded-2xl p-3 pl-4 shadow-2xl" role="alert"></div>
 
   <!-- ONLINE ROOM REACTIONS -->
   <div id="reactBar" class="z-card fixed bottom-4 left-1/2 z-40 hidden -translate-x-1/2 gap-1 rounded-full p-1.5 shadow-xl" aria-label="Send a reaction"></div>
@@ -1665,7 +1673,6 @@
       zents: 0,
       showName: false,
       owned: [],
-      friends: [],
       daily: {
         completed: {},
         streaks: { zentii: 0, pir: 0, top10: 0 }
@@ -1692,8 +1699,7 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           appState = { ...appState, ...parsed };
-          // Earlier versions saved two sample friends; drop them for returning visitors
-          appState.friends = (appState.friends || []).filter(f => !(f.name === 'Alex' && f.code === 'ZENTII-4821') && !(f.name === 'Jordan' && f.code === 'ZENTII-9034'));
+          delete appState.friends; // the old list was only names on this device
           if (!appState.daily) appState.daily = { completed: {}, streaks: { zentii: 0, pir: 0, top10: 0 } };
         }
       } catch (e) {}
@@ -2034,7 +2040,7 @@
 
     function openHowTo() {
       openAppModal(modalHead('How to play') + `<div class="space-y-4">${Object.values(MODES).map(m => `<div class="flex gap-3"><span class="text-2xl leading-none" aria-hidden="true">${m.icon}</span><div><h3 class="font-extrabold z-text-primary">${m.name}</h3><p class="text-sm z-text-secondary">${m.how}</p></div></div>`).join('')}
-        <div class="border-t pt-4 text-sm z-text-secondary" style="border-color:var(--border)"><p><strong class="z-text-primary">Play with friends:</strong> create a room and send them the invite link.</p><p class="mt-2"><strong class="z-text-primary">Zents:</strong> finish a match or a daily challenge to earn 1 Zent, then spend them in the Shop.</p><p class="mt-2"><strong class="z-text-primary">Accounts:</strong> free and optional. They keep your progress on every device.</p></div></div>`);
+        <div class="border-t pt-4 text-sm z-text-secondary" style="border-color:var(--border)"><p><strong class="z-text-primary">Play with friends:</strong> create a room and send them the invite link.</p><p class="mt-2"><strong class="z-text-primary">Zents:</strong> finish a match or a daily challenge to earn 1 Zent, then spend them in the Shop.</p><p class="mt-2"><strong class="z-text-primary">Accounts:</strong> free and optional. They keep your progress on every device and let you add friends.</p></div></div>`);
     }
 
     let reportTarget = null;
@@ -2186,7 +2192,6 @@
       document.getElementById('headerAvatar').style.backgroundColor = p.color;
       paintAvatar('headerAvatar');
       document.getElementById('headerUsername').textContent = p.name === 'Guest' ? 'Sign in' : p.name;
-      document.getElementById('friendCountBadge').textContent = appState.friends.length;
     }
 
     /* =====================================================================
@@ -2256,63 +2261,6 @@
       saveState();
       syncProfileUI();
       renderShop();
-    }
-
-    function openFriendsDrawer() {
-      renderFriendsList();
-      document.getElementById('friendsDrawer').classList.remove('hidden');
-    }
-    function closeFriendsDrawer() {
-      document.getElementById('friendsDrawer').classList.add('hidden');
-    }
-
-    function renderFriendsList() {
-      const el = document.getElementById('friendsList');
-      if (!appState.friends.length) {
-        el.innerHTML = `<div class="z-card-muted rounded-2xl p-6 text-center text-xs z-text-muted">No friends yet. Add a name, then use Invite to send them a room link.</div>`;
-        return;
-      }
-      el.innerHTML = appState.friends.map((f, i) => `
-        <div class="z-card-muted flex items-center justify-between rounded-xl px-3 py-2.5">
-          <div class="flex items-center gap-2.5">
-            <span class="flex h-8 w-8 items-center justify-center rounded-lg text-xs font-extrabold text-white" style="background:${f.color}">${escapeHtml(f.name.charAt(0).toUpperCase())}</span>
-            <div>
-              <div class="text-xs font-bold z-text-primary">${escapeHtml(f.name)}</div>
-            </div>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button onclick="inviteFriend(${i})" class="rounded-lg bg-emerald-500/15 px-2.5 py-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">Invite</button>
-            <button onclick="removeFriend(${i})" class="rounded-lg bg-rose-500/10 px-2 py-1 text-[10px] font-bold text-rose-500">✕</button>
-          </div>
-        </div>
-      `).join('');
-    }
-
-    function addFriend() {
-      const inp = document.getElementById('addFriendInput');
-      const val = inp.value.trim();
-      if (!val) return;
-      appState.friends.push({ name: val.slice(0, 18), color: AVATAR_COLORS[appState.friends.length % AVATAR_COLORS.length] });
-      inp.value = '';
-      saveState();
-      syncProfileUI();
-      renderFriendsList();
-      showToast('Friend added!');
-    }
-
-    function removeFriend(idx) {
-      appState.friends.splice(idx, 1);
-      saveState();
-      syncProfileUI();
-      renderFriendsList();
-    }
-
-    function inviteFriend(idx) {
-      const f = appState.friends[idx];
-      if (!f) return;
-      closeFriendsDrawer();
-      if (!room) createRoom();
-      shareRoom();
     }
 
     function openAccountModal() {
@@ -3056,7 +3004,8 @@ const $ = id => document.getElementById(id);
 const send = msg => room.ch.send({ type: 'broadcast', event: 'm', payload: msg });
 const people = () => room ? Object.entries(room.ch.presenceState()).map(([id, m]) => ({
   id, name: String(m[0].name || 'Player').slice(0, 18), host: !!m[0].host,
-  color: AVATAR_COLORS.includes(m[0].color) ? m[0].color : AVATAR_COLORS[0], avatar: SHOP_ITEMS.find(x => x.id === m[0].avatar)
+  color: AVATAR_COLORS.includes(m[0].color) ? m[0].color : AVATAR_COLORS[0], avatar: SHOP_ITEMS.find(x => x.id === m[0].avatar),
+  user: safeUser(String(m[0].user || ''))
 })) : [];
 
 const baseShow = showView;
@@ -3072,6 +3021,8 @@ startMatch = (...a) => { if (room) leaveRoom(); baseStart(...a); };
 function leaveRoom() {
   if (!room) return;
   clearTimeout(room.timeout); clearTurnTimer();
+  if (room.sentInvites) api('room_invite_clear', {});
+  invitedNow = new Set();
   sb.removeChannel(room.ch); room = null; match = null; quickDone = null;
   $('reactBar').classList.add('hidden'); $('reactBar').classList.remove('flex');
 }
@@ -3151,7 +3102,7 @@ function enterRoom(code, host) {
   ch.subscribe(async status => {
     if (room !== me) return;
     if (status === 'SUBSCRIBED') {
-      await ch.track({ name: appState.profile.name, host, color: appState.profile.color, avatar: appState.owned.includes(appState.profile.avatar) ? appState.profile.avatar : null });
+      await ch.track({ name: appState.profile.name, host, user: user ? user.name : null, color: appState.profile.color, avatar: appState.owned.includes(appState.profile.avatar) ? appState.profile.avatar : null });
       if (host) openLobby();
       else setTimeout(() => { if (room === me && !me.sawHost) { showToast('No room with that code'); leaveRoom(); } }, 4000);
     } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') showToast('Connection problem. Please try again.');
@@ -3168,7 +3119,7 @@ function openLobby() {
 }
 function renderPlayers() {
   if (!room) return;
-  $('lobbyPlayersList').innerHTML = people().map(p => `<div class="z-card-muted flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold z-text-primary"><span class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg text-white" style="background:${p.color}">${p.avatar ? p.avatar.svg : escapeHtml(p.name.charAt(0).toUpperCase())}</span><span class="truncate">${escapeHtml(p.name)}</span><span class="ml-auto text-xs z-text-muted">${[p.host && 'Host', p.id === myId && 'You'].filter(Boolean).join(', ')}</span></div>`).join('') + (room.host ? '' : '<p class="pt-2 text-center text-sm z-text-muted">Waiting for the host to start...</p>');
+  $('lobbyPlayersList').innerHTML = people().map(p => `<div class="z-card-muted flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold z-text-primary"><span class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg text-white" style="background:${p.color}">${p.avatar ? p.avatar.svg : escapeHtml(p.name.charAt(0).toUpperCase())}</span><span class="truncate">${escapeHtml(p.name)}</span><span class="ml-auto text-xs z-text-muted">${[p.host && 'Host', p.id === myId && 'You'].filter(Boolean).join(', ')}</span>${lobbyAdd(p)}</div>`).join('') + (room.host ? '' : '<p class="pt-2 text-center text-sm z-text-muted">Waiting for the host to start...</p>');
 }
 
 /* Host runs the game */
@@ -3327,7 +3278,7 @@ function lockIn(r, timedOut) {
    progress made on two devices is added together instead of overwritten.
    ===================================================================== */
 let user = null, stateReady = false;
-const EMPTY_SAVE = { profile: { name: 'Guest', color: '#4F46E5', avatar: null, gamesPlayed: 0, totalScore: 0 }, zents: 0, showName: false, owned: [], friends: [], completed: {}, playerId: null };
+const EMPTY_SAVE = { profile: { name: 'Guest', color: '#4F46E5', avatar: null, gamesPlayed: 0, totalScore: 0 }, zents: 0, showName: false, owned: [], completed: {}, playerId: null };
 const stable = v => Array.isArray(v) ? `[${v.map(stable)}]` : v && typeof v === 'object' ? `{${Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + stable(v[k]))}}` : JSON.stringify(v ?? null);
 const copyOf = v => JSON.parse(JSON.stringify(v));
 
@@ -3337,13 +3288,13 @@ function takeSave() {
   for (const [k, r] of Object.entries(s.daily.completed)) completed[k] = k.slice(0, 10) < cutoff ? { score: r.score, sent: true } : r;
   return copyOf({
     profile: { name: p.name, color: p.color, avatar: p.avatar || null, gamesPlayed: p.gamesPlayed || 0, totalScore: p.totalScore || 0 },
-    zents: s.zents || 0, showName: !!s.showName, owned: s.owned, friends: s.friends.map(f => ({ name: f.name, color: f.color })), completed, playerId: s.playerId
+    zents: s.zents || 0, showName: !!s.showName, owned: s.owned, completed, playerId: s.playerId
   });
 }
 function putSave(save) {
   const d = copyOf(save); // never share objects with sync.base, or later changes would look already synced
   appState.profile = { ...d.profile };
-  appState.zents = d.zents; appState.showName = d.showName; appState.owned = d.owned; appState.friends = d.friends;
+  appState.zents = d.zents; appState.showName = d.showName; appState.owned = d.owned;
   appState.daily.completed = d.completed;
   if (d.playerId) appState.playerId = d.playerId;
 }
@@ -3351,7 +3302,6 @@ function mergeSaves(base, mine, cloud, firstTime) {
   base = { ...EMPTY_SAVE, ...base }; cloud = { ...EMPTY_SAVE, ...cloud };
   const add = (c, m, b) => Math.max(0, (Number(c) || 0) + (Number(m) || 0) - (Number(b) || 0));
   const pick = (c, m, b) => firstTime || stable(m) === stable(b) ? c : m;
-  const names = l => l.map(f => f.name);
   const P = cloud.profile, M = mine.profile, B = base.profile;
   const completed = { ...mine.completed };
   for (const [k, r] of Object.entries(cloud.completed)) completed[k] = { ...(mine.completed[k] || {}), ...r, sent: !!(r.sent || mine.completed[k]?.sent) };
@@ -3360,8 +3310,6 @@ function mergeSaves(base, mine, cloud, firstTime) {
       gamesPlayed: add(P.gamesPlayed, M.gamesPlayed, B.gamesPlayed), totalScore: add(P.totalScore, M.totalScore, B.totalScore) },
     zents: add(cloud.zents, mine.zents, base.zents), showName: pick(cloud.showName, mine.showName, base.showName),
     owned: [...new Set([...cloud.owned, ...mine.owned])],
-    friends: [...cloud.friends.filter(f => names(mine.friends).includes(f.name) || !names(base.friends).includes(f.name)),
-      ...mine.friends.filter(f => !names(cloud.friends).includes(f.name) && !names(base.friends).includes(f.name))],
     completed, playerId: cloud.playerId || mine.playerId
   });
 }
@@ -3420,7 +3368,7 @@ async function runSync() {
   return false;
 }
 function refreshAfterSync() {
-  syncProfileUI(); renderSetupPlayers(); syncNameChecks(); renderFriendsList();
+  syncProfileUI(); renderSetupPlayers(); syncNameChecks();
   if (!$('view-shop').classList.contains('hidden')) renderShop();
   if (!$('view-daily').classList.contains('hidden')) renderDailyView();
 }
@@ -3450,7 +3398,7 @@ function setUser(session) {
   const next = u ? { id: u.id, name: (u.app_metadata && u.app_metadata.username) || 'player' } : null;
   const same = (user && user.id) === (next && next.id);
   user = next;
-  if (!same) { paintAccount(); if (user) setTimeout(syncNow, 0); }
+  if (!same) { paintAccount(); setTimeout(() => { resetFriends(); syncNow(); }, 0); }
 }
 if (sb) sb.auth.onAuthStateChange((event, session) => setUser(session));
 document.addEventListener('visibilitychange', () => {
@@ -3474,7 +3422,7 @@ async function submitAccount(form, fn) {
 }
 function openSignUp() {
   closeAccountModal();
-  openAppModal(modalHead('Create an account') + `<p class="mb-4 text-sm z-text-secondary">Keep your Zents, streaks and avatars on every device. Everything you've earned so far comes with you. No email needed.</p>`
+  openAppModal(modalHead('Create an account') + `<p class="mb-4 text-sm z-text-secondary">Keep your Zents, streaks and avatars on every device, and add friends. Everything you've earned so far comes with you. No email needed.</p>`
     + formHtml('doSignUp', userField + field('Password', 'password', 'type="password" autocomplete="new-password" minlength="8" maxlength="72"', "At least 8 characters. Don't reuse one from another site."), 'Create account')
     + `<p class="mt-4 text-center text-sm z-text-secondary">Already have one? ${link('Sign in', 'openSignIn()')}</p>`);
 }
@@ -3565,7 +3513,173 @@ function paintAccount() {
 function paintSync() {
   if ($('syncText')) $('syncText').textContent = syncOk ? 'Progress saved to your account' : "Not saved yet. We'll try again when you're online.";
 }
-document.addEventListener('DOMContentLoaded', () => { stateReady = true; paintAccount(); if (user) syncNow(); });
+document.addEventListener('DOMContentLoaded', () => { stateReady = true; paintAccount(); paintFriends(); if (user) syncNow(); });
+
+/* =====================================================================
+   FRIENDS
+   Requests, friends, online status and room invites live in the online
+   database. The list refreshes every 20 seconds while the page is open.
+   ===================================================================== */
+const NO_FRIENDS = { friends: [], incoming: [], outgoing: [], blocked: [], invites: [] };
+let social = NO_FRIENDS, socialTimer = null, socialCall = 0, socialOk = null, seenRequests = null, seenInvites = new Set(), invitedNow = new Set(), addNote = '';
+
+async function loadFriends() {
+  clearTimeout(socialTimer);
+  if (!user) return;
+  socialTimer = setTimeout(() => { if (!document.hidden) loadFriends(); }, 20000);
+  const call = ++socialCall, uid = user.id;
+  const res = await api('friends_list', { p_day: getTodayKey() });
+  if (call !== socialCall || !user || user.id !== uid) return;
+  socialOk = res.ok;
+  if (res.ok) {
+    social = { ...NO_FRIENDS, ...res.data };
+    const names = social.incoming.map(f => f.username);
+    const fresh = seenRequests ? social.incoming.filter(f => !seenRequests.has(f.username)) : [];
+    seenRequests = new Set(names);
+    if (fresh.length) { playTone(660, 0.1); showToast(`${fresh[0].name} wants to be friends!`); }
+  }
+  paintFriends();
+}
+function resetFriends() {
+  clearTimeout(socialTimer); socialCall++;
+  social = NO_FRIENDS; socialOk = null; seenRequests = null; seenInvites = new Set(); invitedNow = new Set(); addNote = '';
+  paintFriends();
+  if (user) loadFriends();
+}
+document.addEventListener('visibilitychange', () => { if (user && !document.hidden) loadFriends(); });
+
+const friendColor = f => AVATAR_COLORS.includes(f.color) ? f.color : AVATAR_COLORS[0];
+const friendFace = (f, size = 'h-10 w-10') => {
+  const item = SHOP_ITEMS.find(x => x.id === f.avatar);
+  return `<span class="relative shrink-0"><span class="flex ${size} items-center justify-center overflow-hidden rounded-xl text-base font-extrabold text-white" style="background:${friendColor(f)}">${item ? item.svg : escapeHtml(String(f.name).charAt(0).toUpperCase())}</span>${f.online ? '<span class="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 bg-emerald-500" style="border-color:var(--bg-surface)"></span>' : ''}</span>`;
+};
+const byUser = u => [...social.friends, ...social.incoming, ...social.outgoing].find(f => f.username === u);
+const smallBtn = (text, fn, tone = 'z-card z-text-primary') => `<button onclick="${fn}" class="shrink-0 rounded-lg px-3 py-2 text-xs font-bold ${tone}">${text}</button>`;
+const GREEN = 'bg-emerald-600 text-white hover:bg-emerald-700';
+// Usernames are only ever a-z, 0-9 and _, so they are safe inside onclick once checked
+const safeUser = u => /^[a-z0-9_]{3,16}$/.test(u) ? u : '';
+
+function friendRow(f, buttons, line) {
+  return `<div class="z-card-muted flex items-center gap-3 rounded-2xl p-3"><button onclick="openFriend('${safeUser(f.username)}')" class="flex min-w-0 flex-1 items-center gap-3 text-left">${friendFace(f)}<span class="min-w-0"><span class="block truncate text-sm font-extrabold z-text-primary">${escapeHtml(f.name)}</span><span class="block truncate text-xs z-text-muted">${line}</span></span></button>${buttons}</div>`;
+}
+const inviteBtn = f => invitedNow.has(f.username) && room ? '<span class="shrink-0 px-2 text-xs font-bold text-emerald-600 dark:text-emerald-400">Invited</span>' : smallBtn('Invite', `inviteToRoom('${safeUser(f.username)}')`, GREEN);
+
+function paintFriends() {
+  const waiting = social.incoming.length, badge = $('friendCountBadge');
+  badge.textContent = waiting; badge.classList.toggle('hidden', !waiting);
+  paintInvite();
+  const el = $('friendsList');
+  $('friendAddForm').classList.toggle('hidden', !user);
+  $('friendNote').textContent = addNote; $('friendNote').classList.toggle('hidden', !user || !addNote);
+  if (!user) {
+    el.innerHTML = `<div class="z-card-muted rounded-2xl p-5 text-center"><div class="text-base font-extrabold z-text-primary">Add your friends</div><p class="mt-1 text-sm z-text-secondary">With a free account you can add friends by username, see their streaks and invite them to your games.</p><button onclick="closeFriendsDrawer();openSignUp()" class="mt-4 w-full rounded-xl bg-indigo-600 py-3 text-sm font-extrabold text-white hover:bg-indigo-700">Create account</button><button onclick="closeFriendsDrawer();openSignIn()" class="z-card mt-2 w-full rounded-xl py-3 text-sm font-bold z-text-primary">Sign in</button></div><p class="px-2 text-center text-sm z-text-secondary">Just want to play? <button onclick="closeFriendsDrawer(); if (!room) createRoom(); shareRoom()" class="font-bold text-indigo-600 hover:underline dark:text-indigo-400">Send a room link</button></p>`;
+    return;
+  }
+  if (socialOk === null) { el.innerHTML = '<p class="p-6 text-center text-sm z-text-muted">Loading...</p>'; return; }
+  const section = (title, list) => list.length ? `<section class="space-y-2"><h3 class="px-1 text-sm font-extrabold z-text-primary">${title}</h3>${list.join('')}</section>` : '';
+  const friends = [...social.friends].sort((a, b) => (b.online - a.online) || a.name.localeCompare(b.name));
+  el.innerHTML = (socialOk ? '' : '<p class="rounded-xl bg-amber-500/10 p-3 text-center text-sm font-semibold text-amber-700 dark:text-amber-400">Can\'t refresh your friends right now. Trying again soon.</p>')
+    + section('Friend requests', social.incoming.map(f => friendRow(f, `<span class="flex shrink-0 gap-1.5">${smallBtn('Accept', `acceptFriend('${safeUser(f.username)}')`, GREEN)}${smallBtn('Decline', `dropFriend('${safeUser(f.username)}')`)}</span>`, '@' + escapeHtml(f.username))))
+    + section(`Friends (${friends.length})`, friends.map(f => friendRow(f, inviteBtn(f), `${f.online ? '<span class="font-bold text-emerald-600 dark:text-emerald-400">Online</span>' : '@' + escapeHtml(f.username)}${Number(f.streak) ? ` &nbsp;🔥 ${Number(f.streak)}` : ''}`)))
+    + (friends.length || social.incoming.length ? '' : '<div class="z-card-muted rounded-2xl p-6 text-center"><div class="text-sm font-extrabold z-text-primary">No friends yet</div><p class="mt-1 text-sm z-text-secondary">Type a friend\'s username above, or share yours so they can add you.</p></div>')
+    + section('Waiting for an answer', social.outgoing.map(f => friendRow(f, smallBtn('Cancel', `dropFriend('${safeUser(f.username)}')`), '@' + escapeHtml(f.username))))
+    + section('Blocked', social.blocked.map(u => `<div class="z-card-muted flex items-center justify-between rounded-2xl p-3 pl-4 text-sm font-bold z-text-primary"><span>@${escapeHtml(u)}</span>${smallBtn('Unblock', `blockFriend('${safeUser(u)}', false)`)}</div>`));
+  if (room && !$('view-lobby').classList.contains('hidden')) renderPlayers();
+}
+
+function openFriendsDrawer() {
+  addNote = '';
+  $('friendsWho').innerHTML = user ? `Your username is <strong class="z-text-primary">${escapeHtml(user.name)}</strong>. <button onclick="copyText('${safeUser(user.name)}', 'Username copied!')" class="font-bold text-indigo-600 hover:underline dark:text-indigo-400">Copy</button>` : 'Play together and compare streaks.';
+  $('friendsDrawer').classList.remove('hidden');
+  paintFriends();
+  if (user) loadFriends();
+}
+function closeFriendsDrawer() { $('friendsDrawer').classList.add('hidden'); }
+
+const REQUEST_TEXT = {
+  sent: n => `Request sent to ${n}.`, accepted: n => `You and ${n} are now friends!`, already: n => `${n} is already your friend.`, waiting: n => `You already asked ${n}. Waiting for an answer.`,
+  self: () => "That's your own username.", not_found: n => `Can't find a player called ${n}. Check the spelling.`, you_blocked: n => `You blocked ${n}. Unblock them first.`,
+  full: () => 'Your friends list is full.', slow_down: () => "That's a lot of requests. Try again in an hour."
+};
+async function askFriend(name) {
+  const res = await api('friend_request', { p_username: name });
+  return { good: res.ok && ['sent', 'accepted', 'already', 'waiting'].includes(res.data), text: res.ok && REQUEST_TEXT[res.data] ? REQUEST_TEXT[res.data](name) : "That didn't go through. Check your connection and try again." };
+}
+async function addFriend(form) {
+  const name = form.friend.value.trim().replace(/^@/, '').toLowerCase(), btn = form.querySelector('button');
+  if (!name) return;
+  if (!safeUser(name)) { addNote = 'Usernames are 3 to 16 letters, numbers or underscores.'; return paintFriends(); }
+  btn.disabled = true;
+  const r = await askFriend(name);
+  btn.disabled = false; addNote = r.text;
+  if (r.good) form.reset();
+  paintFriends(); loadFriends();
+}
+async function friendAction(fn, args, message) {
+  const res = await api(fn, args);
+  if (!res.ok) showToast("That didn't go through. Try again."); else if (message) showToast(message);
+  await loadFriends();
+  return res.ok;
+}
+const acceptFriend = u => friendAction('friend_accept', { p_username: u }, `You and ${(byUser(u) || { name: u }).name} are now friends!`);
+const dropFriend = (u, message) => friendAction('friend_remove', { p_username: u }, message);
+const blockFriend = (u, on) => friendAction('friend_block', { p_username: u, p_on: on }, on ? `${u} is blocked.` : `${u} is unblocked.`);
+
+function openFriend(u) {
+  const f = byUser(u);
+  if (!f) return;
+  const isFriend = social.friends.includes(f), asked = social.incoming.includes(f);
+  const stat = (v, t) => `<div class="z-card-muted rounded-2xl p-3 text-center"><div class="font-mono-num text-xl font-extrabold z-text-primary">${v}</div><div class="text-xs font-bold z-text-muted">${t}</div></div>`;
+  openAppModal(modalHead(escapeHtml(f.name)) + `<div class="flex items-center gap-4">${friendFace(f, 'h-16 w-16')}<div><div class="text-sm font-bold z-text-primary">@${escapeHtml(f.username)}</div><div class="text-sm ${f.online ? 'font-bold text-emerald-600 dark:text-emerald-400' : 'z-text-muted'}">${isFriend ? f.online ? 'Online now' : 'Not online' : asked ? 'Wants to be friends' : 'Request sent'}</div></div></div>
+    ${isFriend ? `<div class="mt-4 grid grid-cols-3 gap-2">${stat(`🔥 ${Number(f.streak)}`, 'Day streak')}${stat(formatNum(Number(f.games)), 'Games')}${stat(formatNum(Number(f.points)), 'Points')}</div><button onclick="closeAppModal();inviteToRoom('${safeUser(u)}')" class="mt-4 w-full rounded-xl py-3 text-sm font-extrabold ${GREEN}">Invite to a game</button>` : asked ? `<button onclick="closeAppModal();acceptFriend('${safeUser(u)}')" class="mt-4 w-full rounded-xl py-3 text-sm font-extrabold ${GREEN}">Accept request</button>` : ''}
+    <div class="mt-2 grid grid-cols-2 gap-2"><button onclick="closeAppModal();dropFriend('${safeUser(u)}', '${isFriend ? 'Friend removed.' : ''}')" class="z-card-muted rounded-xl py-3 text-sm font-bold z-text-primary">${isFriend ? 'Remove friend' : asked ? 'Decline' : 'Cancel request'}</button><button onclick="confirmBlock('${safeUser(u)}')" class="z-card-muted rounded-xl py-3 text-sm font-bold text-rose-600 dark:text-rose-400">Block</button></div>`);
+}
+function confirmBlock(u) {
+  openAppModal(modalHead(`Block ${escapeHtml(u)}?`) + `<p class="text-sm z-text-secondary">They'll be removed from your friends and won't be able to send you requests or invites. We won't tell them. They can still join a room if they have the code.</p><div class="mt-4 flex gap-2"><button onclick="closeAppModal()" class="z-card-muted flex-1 rounded-xl py-3 text-sm font-bold z-text-primary">Go back</button><button onclick="closeAppModal();blockFriend('${safeUser(u)}', true)" class="flex-1 rounded-xl bg-rose-600 py-3 text-sm font-extrabold text-white hover:bg-rose-700">Block</button></div>`);
+}
+
+/* Room invites */
+async function inviteToRoom(u) {
+  if (room && !room.host && !room.joined) return;
+  if (!room) { createRoom(); if (!room) return; }
+  const mine = room, code = room.code;
+  invitedNow.add(u); paintFriends();
+  const res = await api('room_invite', { p_username: u, p_code: code });
+  if (room !== mine) return;
+  if (!res.ok || !res.data) { invitedNow.delete(u); paintFriends(); return showToast("Couldn't send that invite. Try again."); }
+  mine.sentInvites = true;
+  showToast(`Invite sent to ${(byUser(u) || { name: u }).name}!`);
+}
+let shownInvite = null;
+function paintInvite() {
+  const i = social.invites.find(x => /^[A-HJ-NP-Z2-9]{6}$/.test(x.code) && safeUser(x.username) && !(room && room.code === x.code));
+  const box = $('inviteBar'), key = i ? i.username + i.code : null;
+  if (key === shownInvite) return;
+  shownInvite = key;
+  box.classList.toggle('hidden', !i); box.classList.toggle('flex', !!i);
+  if (!i) return;
+  box.innerHTML = `<div class="min-w-0 flex-1 text-sm z-text-primary"><strong>${escapeHtml(i.name)}</strong> invited you to play</div>${smallBtn('Not now', `answerInvite('${i.username}')`, 'z-card-muted z-text-primary')}${smallBtn('Join', `answerInvite('${i.username}', '${i.code}')`, GREEN)}`;
+  if (!seenInvites.has(key)) { seenInvites.add(key); playTone(720, 0.12); }
+}
+function answerInvite(u, code) {
+  socialCall++; // ignore a refresh already on its way, it may still list this invite
+  social = { ...social, invites: social.invites.filter(x => x.username !== u) };
+  paintInvite();
+  api('room_invite_clear', { p_username: u });
+  if (code) { closeFriendsDrawer(); closeAppModal(); closeAccountModal(); enterRoom(code, false); }
+}
+// Add someone you are in a room with
+async function addFromRoom(u) {
+  const r = await askFriend(u);
+  showToast(r.text); loadFriends();
+}
+function lobbyAdd(p) {
+  if (!user || p.id === myId || !p.user || p.user === user.name || social.blocked.includes(p.user)) return '';
+  const f = byUser(p.user);
+  if (f && social.friends.includes(f)) return '<span class="ml-2 shrink-0 text-xs z-text-muted">Friend</span>';
+  if (f && social.outgoing.includes(f)) return '<span class="ml-2 shrink-0 text-xs z-text-muted">Request sent</span>';
+  return `<button onclick="addFromRoom('${p.user}')" class="ml-2 shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700">Add friend</button>`;
+}
   </script>
 </body>
 </html>
