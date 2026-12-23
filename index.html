@@ -175,6 +175,13 @@
       .reaction { animation: none; }
     }
 
+    .z-frame { position: relative; display: inline-block; flex-shrink: 0; line-height: 1; vertical-align: middle; }
+    .z-frame-in { position: absolute; inset: 7%; border-radius: 22%; overflow: hidden; display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 800; }
+    .z-frame > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+    .z-drop summary { list-style: none; }
+    .z-drop summary::-webkit-details-marker { display: none; }
+    .z-drop[open] .z-chevron { transform: rotate(180deg); }
+
     ::-webkit-scrollbar { width: 6px; height: 6px; }
     ::-webkit-scrollbar-track { background: transparent; }
     ::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 999px; }
@@ -182,6 +189,16 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 </head>
 <body class="flex flex-col">
+  <!-- Colors for the banner frames. Kept on the page (not display:none) so every frame can use them. -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+    <linearGradient id="zg-bronze" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#EBB183"/><stop offset=".35" stop-color="#B26B35"/><stop offset=".6" stop-color="#E2A06A"/><stop offset="1" stop-color="#7C4319"/></linearGradient>
+    <linearGradient id="zg-silver" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset=".35" stop-color="#9AA8BA"/><stop offset=".6" stop-color="#EEF2F7"/><stop offset="1" stop-color="#718096"/></linearGradient>
+    <linearGradient id="zg-gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFF0A8"/><stop offset=".35" stop-color="#EBA50C"/><stop offset=".6" stop-color="#FFDF6B"/><stop offset="1" stop-color="#B87503"/></linearGradient>
+    <linearGradient id="zg-platinum" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F6FFFE"/><stop offset=".3" stop-color="#8FC3C7"/><stop offset=".55" stop-color="#E4F6F5"/><stop offset="1" stop-color="#4F8E97"/></linearGradient>
+    <linearGradient id="zg-diamond" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E8FBFF"/><stop offset=".25" stop-color="#58C4F2"/><stop offset=".5" stop-color="#DDF7FF"/><stop offset=".75" stop-color="#2E9FDB"/><stop offset="1" stop-color="#B5ECFF"/></linearGradient>
+    <linearGradient id="zg-royal" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E0F7FF"/><stop offset=".25" stop-color="#8B5CF6"/><stop offset=".5" stop-color="#D9F3FF"/><stop offset=".75" stop-color="#6D3FE0"/><stop offset="1" stop-color="#7DD9FA"/></linearGradient>
+    <linearGradient id="zg-gem" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F0FDFF"/><stop offset=".45" stop-color="#67D3FA"/><stop offset="1" stop-color="#0B84C4"/></linearGradient>
+  </defs></svg>
 
   <!-- PERSISTENT TOP HEADER -->
   <header class="z-header sticky top-0 z-40 w-full">
@@ -236,7 +253,7 @@
         </button>
 
         <button onclick="openAccountModal()" class="z-card flex h-9 items-center gap-2 rounded-xl px-2 text-xs font-bold hover:border-indigo-400 sm:pr-3">
-          <span id="headerAvatar" class="flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-600 text-[11px] font-extrabold text-white">G</span>
+          <span id="headerAvatar" class="flex"></span>
           <span id="headerUsername" class="hidden max-w-[90px] truncate sm:inline z-text-primary">Guest</span>
         </button>
       </div>
@@ -535,24 +552,28 @@
     <!-- ======================= STATS VIEW ======================= -->
     <section id="view-stats" class="hidden animate-in space-y-5">
       <h1 class="text-2xl font-black tracking-tight z-text-primary sm:text-4xl">Stats</h1>
-      <div id="statsPeople" class="flex gap-2 overflow-x-auto pb-1"></div>
+      <div id="statsPeople" class="flex gap-2 overflow-x-auto pb-1.5 pt-3"></div>
       <div id="statsBody" class="space-y-5"></div>
     </section>
 
     <!-- ======================= SHOP VIEW ======================= -->
     <section id="view-shop" class="hidden animate-in space-y-6">
-      <div class="z-card flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6 sm:p-8">
-        <div>
-          <h1 class="text-2xl font-black tracking-tight z-text-primary sm:text-4xl">Item Shop</h1>
-          <p class="mt-1 text-sm z-text-secondary">Finish a match or a daily challenge to earn 1 Zent. Spend Zents on avatars.</p>
+      <div class="z-card rounded-3xl p-5 sm:p-8">
+        <div class="flex flex-wrap items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-black tracking-tight z-text-primary sm:text-4xl">Item Shop</h1>
+            <p class="mt-1 text-sm z-text-secondary">Finish a match or a daily challenge to earn 1 Zent. The more you earn, the better your banner and the avatars you can buy.</p>
+          </div>
+          <div class="z-card-muted rounded-2xl px-5 py-3 text-center">
+            <div class="text-xs font-bold z-text-muted">Zents to spend</div>
+            <div id="shopBalance" class="font-mono-num text-2xl font-extrabold text-amber-500">0</div>
+          </div>
         </div>
-        <div class="z-card-muted rounded-2xl px-5 py-3 text-center">
-          <div class="text-xs font-bold z-text-muted">Your Zents</div>
-          <div id="shopBalance" class="font-mono-num text-2xl font-extrabold text-amber-500">0</div>
-        </div>
+        <div id="shopTier" class="z-card-muted mt-5 rounded-2xl p-4 sm:p-5"></div>
       </div>
       <p id="shopAccount" class="z-card-muted hidden rounded-2xl px-5 py-4 text-sm z-text-secondary">Your Zents and items are only saved on this device. <button onclick="openSignUp()" class="font-bold text-indigo-600 hover:underline dark:text-indigo-400">Create a free account</button> to keep them everywhere.</p>
-      <div id="shopGrid" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"></div>
+      <div id="shopProgress"></div>
+      <div id="shopGrid" class="grid gap-5 lg:grid-cols-2"></div>
     </section>
 
     <!-- ======================= GAME MODE VIEW (pick a category) ======================= -->
@@ -645,13 +666,15 @@
         <button onclick="closeAccountModal()" class="z-card-muted flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold z-text-secondary">✕</button>
       </div>
       <div class="mt-5 space-y-4">
-        <div class="flex items-center gap-4">
-          <div id="modalAvatarPreview" class="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-600 text-2xl font-extrabold text-white">G</div>
-          <div>
-            <div id="modalUsernamePreview" class="text-lg font-extrabold z-text-primary">Guest</div>
+        <div class="flex items-center gap-5 pt-4">
+          <div id="modalAvatarPreview"></div>
+          <div class="min-w-0">
+            <div id="modalUsernamePreview" class="truncate text-lg font-extrabold z-text-primary">Guest</div>
+            <div id="modalTier" class="text-sm z-text-secondary"></div>
           </div>
         </div>
         <div id="accountBox" class="z-card-muted rounded-2xl p-4"></div>
+        <div id="profileProgress"></div>
         <div>
           <label class="mb-1 block text-xs font-bold uppercase tracking-wider z-text-muted">Display Name</label>
           <input id="accountNameInput" type="text" maxlength="18" class="z-input w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
@@ -660,21 +683,6 @@
           <label class="mb-1.5 block text-xs font-bold uppercase tracking-wider z-text-muted">Avatar Color</label>
           <div id="avatarColorSwatches" class="flex flex-wrap gap-2"></div>
         </div>
-        <div class="grid grid-cols-3 gap-2 pt-1">
-          <div class="z-card-muted rounded-xl p-3 text-center">
-            <div id="statGames" class="font-mono-num text-lg font-extrabold z-text-primary">0</div>
-            <div class="text-[10px] font-bold uppercase z-text-muted">Games</div>
-          </div>
-          <div class="z-card-muted rounded-xl p-3 text-center">
-            <div id="statScore" class="font-mono-num text-lg font-extrabold text-emerald-500">0</div>
-            <div class="text-[10px] font-bold uppercase z-text-muted">Total Pts</div>
-          </div>
-          <div class="z-card-muted rounded-xl p-3 text-center">
-            <div id="statStreak" class="font-mono-num text-lg font-extrabold text-amber-500">0</div>
-            <div class="text-[10px] font-bold uppercase z-text-muted">Daily 🔥</div>
-          </div>
-        </div>
-        <button onclick="closeAccountModal();openStats()" class="w-full text-center text-sm font-bold text-indigo-600 hover:underline dark:text-indigo-400">See all your stats</button>
         <button onclick="saveAccountProfile()" class="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">Save Profile</button>
       </div>
     </div>
@@ -2417,7 +2425,7 @@
 
     function openHowTo() {
       openAppModal(modalHead('How to play') + `<div class="space-y-4">${Object.values(MODES).map(m => `<div class="flex gap-3"><span class="text-2xl leading-none" aria-hidden="true">${m.icon}</span><div><h3 class="font-extrabold z-text-primary">${m.name}</h3><p class="text-sm z-text-secondary">${m.how}</p></div></div>`).join('')}
-        <div class="border-t pt-4 text-sm z-text-secondary" style="border-color:var(--border)"><p><strong class="z-text-primary">Play with friends:</strong> create a room and send them the invite link.</p><p class="mt-2"><strong class="z-text-primary">Zents:</strong> finish a match or a daily challenge to earn 1 Zent, then spend them in the Shop.</p><p class="mt-2"><strong class="z-text-primary">Accounts:</strong> free and optional. They keep your progress on every device and let you add friends.</p></div></div>`);
+        <div class="border-t pt-4 text-sm z-text-secondary" style="border-color:var(--border)"><p><strong class="z-text-primary">Play with friends:</strong> create a room and send them the invite link.</p><p class="mt-2"><strong class="z-text-primary">Zents:</strong> finish a match or a daily challenge to earn 1 Zent, then spend them on avatars in the Shop. The banner around your avatar goes by all the Zents you've ever earned, so buying things never lowers it.</p><p class="mt-2"><strong class="z-text-primary">Accounts:</strong> free and optional. They keep your progress on every device and let you add friends.</p></div></div>`);
     }
 
     let reportTarget = null;
@@ -2567,18 +2575,21 @@
        ===================================================================== */
     function syncProfileUI() {
       const p = appState.profile;
-      const initial = (p.name || 'G').charAt(0).toUpperCase();
-      document.getElementById('headerAvatar').textContent = initial;
-      document.getElementById('headerAvatar').style.backgroundColor = p.color;
-      paintAvatar('headerAvatar');
+      document.getElementById('headerAvatar').innerHTML = myFrame(28);
       document.getElementById('headerUsername').textContent = p.name === 'Guest' ? 'Sign in' : p.name;
     }
 
     /* =====================================================================
        ITEM SHOP
        ===================================================================== */
+    const eyes = (x1, x2, y, r = 4, c = '#1F2937') => [x1, x2].map(x => `<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/><circle cx="${x + r * .35}" cy="${y - r * .35}" r="${r * .32}" fill="#fff"/>`).join('');
+    const stars = (list, c = '#fff') => list.map(([x, y, r]) => `<path d="M${x} ${y - r}l${r * .28} ${r * .72} ${r * .72} ${r * .28}-${r * .72} ${r * .28}-${r * .28} ${r * .72}-${r * .28}-${r * .72}-${r * .72}-${r * .28} ${r * .72}-${r * .28}z" fill="${c}"/>`).join('');
+    const drawn = (label, art) => `<svg viewBox="0 0 100 100" role="img" aria-label="${label}" style="width:100%;height:100%;display:block">${art}</svg>`;
+
+    // Avatars, cheapest first. "tier" is the banner you need before you can buy it.
+    // Never change a price: lifetime Zents are worked out as balance + the price of everything owned.
     const SHOP_ITEMS = [
-      { id: 'lauren', name: 'Lauren', price: 1, desc: 'Loves to say "like".', svg: `<svg viewBox="0 0 100 100" role="img" aria-label="Lauren, a girl with brown hair and dark blue eyes" style="width:100%;height:100%;display:block">
+      { id: 'lauren', tier: 0, name: 'Lauren', price: 1, desc: 'Loves to say "like".', svg: `<svg viewBox="0 0 100 100" role="img" aria-label="Lauren, a girl with brown hair and dark blue eyes" style="width:100%;height:100%;display:block">
         <rect width="100" height="100" fill="#FDE7C8"/>
         <path d="M20 88C13 42 25 12 50 12s37 30 30 76z" fill="#6B3F22"/>
         <path d="M22 100c2-15 13-21 28-21s26 6 28 21z" fill="#7C3AED"/>
@@ -2592,42 +2603,242 @@
         <path d="M37 44.5q4.500-2.500 8.500-.5M54.500 44q4-2 8.500.5" fill="none" stroke="#5A3319" stroke-width="1.600" stroke-linecap="round"/>
         <circle cx="36" cy="60" r="3.200" fill="#F4A58A" opacity=".55"/><circle cx="64" cy="60" r="3.200" fill="#F4A58A" opacity=".55"/>
         <path d="M43 62.500q7 7 14 0" fill="none" stroke="#B4503F" stroke-width="2" stroke-linecap="round"/>
-      </svg>` }
+      </svg>` },
+      { id: 'biscuit', tier: 0, name: 'Biscuit', price: 3, desc: 'Fetches answers. Sometimes the right ones.', svg: drawn('Biscuit, a tan puppy with floppy ears', `
+        <rect width="100" height="100" fill="#CFE9F7"/><circle cx="82" cy="18" r="26" fill="#E3F4FC"/>
+        <path d="M24 100c1-16 11-24 26-24s25 8 26 24z" fill="#D9A566"/><path d="M37 100c1-10 5-15 13-15s12 5 13 15z" fill="#F6E3C5"/>
+        <ellipse cx="50" cy="49" rx="27" ry="26" fill="#E2B277"/>
+        <path d="M27 32C13 30 9 47 14 62c3 8 12 7 14-1 2-9 4-19 7-26z" fill="#9A5F2E"/><path d="M73 32c14-2 18 15 13 30-3 8-12 7-14-1-2-9-4-19-7-26z" fill="#9A5F2E"/>
+        <path d="M50 24c-5 6-6 14-5 24h10c1-10 0-18-5-24z" fill="#F6E3C5"/>
+        <ellipse cx="50" cy="60" rx="15" ry="12" fill="#F6E3C5"/>${eyes(38, 62, 47, 4.4)}
+        <path d="M45 66h10v6a5 5 0 0 1-10 0z" fill="#EF6F7F"/><path d="M50 58v7m0 0q-5 4-9 0m9 0q5 4 9 0" fill="none" stroke="#5A3319" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M44 54.500q6-3.500 12 0-1 6-6 6t-6-6z" fill="#3B2314"/>
+        <path d="M30 78q20 10 40 0l-1 7q-19 9-38 0z" fill="#E11D48"/><circle cx="50" cy="88" r="4.500" fill="#FBBF24" stroke="#D97706" stroke-width="1"/>`) },
+      { id: 'mochi', tier: 1, name: 'Mochi', price: 5, desc: 'Already knew that. Was just napping.', svg: drawn('Mochi, a happy white cat with orange patches', `
+        <rect width="100" height="100" fill="#FBD5E0"/><circle cx="50" cy="54" r="42" fill="#FDE8EE"/>
+        <path d="M23 100c2-15 12-23 27-23s25 8 27 23z" fill="#FFFDF8"/>
+        <path d="M23 44L20 14l21 13z" fill="#F4A259"/><path d="M77 44l3-30-21 13z" fill="#FFFDF8"/><path d="M26 34l-2-13 10 7z" fill="#F7C1CB"/><path d="M74 34l2-13-10 7z" fill="#F7C1CB"/>
+        <ellipse cx="50" cy="51" rx="30" ry="26" fill="#FFFDF8"/><path d="M21 46c2-13 13-21 27-21-1 10-8 19-26 24z" fill="#F4A259"/>
+        <path d="M32 50q5-6 10 0M58 50q5-6 10 0" fill="none" stroke="#3B2A2A" stroke-width="2.600" stroke-linecap="round"/>
+        <path d="M46.500 56h7L50 60z" fill="#E8798D"/><path d="M50 60q-1 5-6 4m6-4q1 5 6 4" fill="none" stroke="#3B2A2A" stroke-width="1.800" stroke-linecap="round"/>
+        <path d="M22 54l-13-3m13 8l-13 2m69-7l13-3m-13 8l13 2" stroke="#C9A9AE" stroke-width="1.500" stroke-linecap="round"/>
+        <circle cx="31" cy="59" r="4" fill="#F7B4C0" opacity=".7"/><circle cx="69" cy="59" r="4" fill="#F7B4C0" opacity=".7"/>
+        <path d="M31 79q19 8 38 0v5q-19 8-38 0z" fill="#2563EB"/><circle cx="50" cy="87" r="4.500" fill="#FBBF24"/><path d="M46 87h8" stroke="#B45309" stroke-width="1.200"/>`) },
+      { id: 'bolt', tier: 1, name: 'Bolt', price: 6, desc: 'Counts to a million for fun.', svg: drawn('Bolt, a friendly grey robot with glowing blue eyes', `
+        <rect width="100" height="100" fill="#C7D7F0"/><path d="M0 70h100v30H0z" fill="#B4C7E7"/>
+        <path d="M24 100V88q0-9 9-9h34q9 0 9 9v12z" fill="#8494AD"/><rect x="40" y="85" width="20" height="10" rx="3" fill="#33415C"/><circle cx="46" cy="90" r="2" fill="#F87171"/><circle cx="54" cy="90" r="2" fill="#34D399"/>
+        <rect x="43" y="70" width="14" height="11" fill="#64748B"/><path d="M50 24V13" stroke="#64748B" stroke-width="3"/><circle cx="50" cy="11" r="5" fill="#FBBF24"/>
+        <rect x="13" y="40" width="9" height="18" rx="4" fill="#F59E0B"/><rect x="78" y="40" width="9" height="18" rx="4" fill="#F59E0B"/>
+        <rect x="20" y="23" width="60" height="50" rx="14" fill="#E5ECF6"/><path d="M20 60v-1h60v1q0 13-14 13H34q-14 0-14-13z" fill="#CBD6E6"/>
+        <rect x="27" y="32" width="46" height="30" rx="10" fill="#1E293B"/>
+        <circle cx="39" cy="45" r="6" fill="#38BDF8"/><circle cx="61" cy="45" r="6" fill="#38BDF8"/><circle cx="41" cy="43" r="2" fill="#E0F7FF"/><circle cx="63" cy="43" r="2" fill="#E0F7FF"/>
+        <path d="M43 55q7 5 14 0" fill="none" stroke="#38BDF8" stroke-width="2.400" stroke-linecap="round"/><circle cx="26" cy="29" r="1.600" fill="#94A3B8"/><circle cx="74" cy="29" r="1.600" fill="#94A3B8"/>`) },
+      { id: 'rosie', tier: 2, name: 'Rosie', price: 10, desc: 'Sly guesses, usually spot on.', svg: drawn('Rosie, an orange fox in a green scarf', `
+        <rect width="100" height="100" fill="#FCE3B4"/><path d="M0 78l22-26 18 22 22-30 38 40v16H0z" fill="#F5CC85"/>
+        <path d="M24 100c1-14 11-22 26-22s25 8 26 22z" fill="#E8702A"/>
+        <path d="M20 42L17 10l24 17z" fill="#E8702A"/><path d="M80 42l3-32-24 17z" fill="#E8702A"/><path d="M23 32l-2-14 11 8z" fill="#3B2314"/><path d="M77 32l2-14-11 8z" fill="#3B2314"/>
+        <path d="M50 24c20 0 32 11 33 26-9 13-21 24-33 26-12-2-24-13-33-26 1-15 13-26 33-26z" fill="#F07F35"/>
+        <path d="M17 50c10-3 20 1 27 10l6 16c-12-2-24-13-33-26zM83 50c-10-3-20 1-27 10l-6 16c12-2 24-13 33-26z" fill="#FFF8EE"/>
+        ${eyes(37, 63, 47, 4.2)}<path d="M32 40q5-4 9-1M59 39q4-3 9 1" fill="none" stroke="#8A3D10" stroke-width="1.800" stroke-linecap="round"/>
+        <path d="M44.500 66q5.500-4 11 0-1.500 7-5.500 8-4-1-5.500-8z" fill="#2B1A10"/>
+        <path d="M27 79q23 12 46 0l2 9q-25 12-50 0z" fill="#15803D"/><path d="M61 86l9-2 4 16H63z" fill="#166534"/>`) },
+      { id: 'barnaby', tier: 2, name: 'Captain Barnaby', price: 12, desc: 'X marks the right answer.', svg: drawn('Captain Barnaby, a bear in a pirate hat and eyepatch', `
+        <rect width="100" height="100" fill="#9BD5EC"/><path d="M0 74q12-7 25 0t25 0 25 0 25 0v26H0z" fill="#3F9CC4"/>
+        <path d="M22 100c1-15 12-22 28-22s27 7 28 22z" fill="#1E3A5F"/><path d="M42 79l8 21 8-21z" fill="#F8FAFC"/><path d="M47 84h6v16h-6z" fill="#DC2626"/>
+        <circle cx="25" cy="38" r="9" fill="#6F4323"/><circle cx="75" cy="38" r="9" fill="#6F4323"/><circle cx="25" cy="38" r="4.500" fill="#A87449"/><circle cx="75" cy="38" r="4.500" fill="#A87449"/>
+        <ellipse cx="50" cy="53" rx="28" ry="25" fill="#85532D"/><ellipse cx="50" cy="64" rx="14" ry="11" fill="#D9B38C"/>
+        <path d="M22 46L78 40" stroke="#111827" stroke-width="2.500"/><path d="M29 45q9-3 17-1 0 11-8 12-8-1-9-11z" fill="#111827"/>${eyes(62, 62, 49, 4.2)}
+        <path d="M44.500 58q5.500-3 11 0-1 6-5.500 6t-5.500-6z" fill="#2B1A10"/><path d="M50 64v3q-4 4-8 1m8-1q4 4 8 1" fill="none" stroke="#2B1A10" stroke-width="1.800" stroke-linecap="round"/>
+        <path d="M14 37Q18 9 50 9t36 28Q68 27 50 27T14 37z" fill="#1F2937"/><path d="M14 37Q32 27 50 27t36 10l-1 3Q68 31 50 31T15 40z" fill="#FBBF24"/>
+        <path d="M44 14l12 10m0-10L44 24" stroke="#F8FAFC" stroke-width="3.400" stroke-linecap="round"/>`) },
+      { id: 'luna', tier: 3, name: 'Luna', price: 18, desc: 'Has actually measured the distance to the Moon.', svg: drawn('Luna, an astronaut with curly hair in a white helmet', `
+        <rect width="100" height="100" fill="#1B1F4B"/><circle cx="84" cy="17" r="11" fill="#F6E7B0"/><circle cx="80" cy="14" r="2.500" fill="#E3CF8A"/><circle cx="87" cy="20" r="2" fill="#E3CF8A"/>
+        ${stars([[13, 17, 4], [27, 8, 2.5], [9, 48, 2.5], [92, 45, 3.5], [66, 7, 2.5]])}
+        <path d="M17 100c1-15 13-22 33-22s32 7 33 22z" fill="#E8EDF5"/><path d="M38 86h24v10H38z" fill="#F97316"/><circle cx="44" cy="91" r="2" fill="#fff"/><path d="M50 91h8" stroke="#fff" stroke-width="2"/>
+        <circle cx="50" cy="49" r="35" fill="#F4F7FB"/><circle cx="50" cy="49" r="29" fill="#33407E"/><rect x="11" y="42" width="8" height="16" rx="3.500" fill="#F97316"/><rect x="81" y="42" width="8" height="16" rx="3.500" fill="#F97316"/>
+        <path d="M24 47c0-9 5-14 9-16 3-7 10-9 17-9s14 2 17 9c4 2 9 7 9 16 0 7-3 12-8 14H32c-5-2-8-7-8-14z" fill="#2B1810"/><circle cx="29" cy="40" r="7" fill="#3A2216"/><circle cx="71" cy="40" r="7" fill="#3A2216"/><circle cx="39" cy="30" r="8" fill="#3A2216"/><circle cx="61" cy="30" r="8" fill="#3A2216"/><circle cx="50" cy="27" r="7.500" fill="#3A2216"/><circle cx="27" cy="52" r="6" fill="#3A2216"/><circle cx="73" cy="52" r="6" fill="#3A2216"/>
+        <ellipse cx="50" cy="54" rx="17" ry="19" fill="#A66A42"/><path d="M33 49c4-9 10-12 17-12s13 3 17 12c-4-3-7-5-9-5-5 3-12 3-16 0-3 0-6 2-9 5z" fill="#2B1810"/>
+        ${eyes(43, 57, 54, 3.4)}<path d="M44 63q6 6 12 0" fill="none" stroke="#5A2E17" stroke-width="2" stroke-linecap="round"/><circle cx="38" cy="60" r="2.600" fill="#D9825B" opacity=".6"/><circle cx="62" cy="60" r="2.600" fill="#D9825B" opacity=".6"/>
+        <path d="M27 38q5-12 16-16" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>`) },
+      { id: 'kage', tier: 3, name: 'Kage', price: 20, desc: 'You never saw that guess coming.', svg: drawn('Kage, a ninja in dark blue with a red headband', `
+        <rect width="100" height="100" fill="#F9C9A0"/><circle cx="50" cy="44" r="38" fill="#EF6B4A"/><path d="M0 82l18-14 14 9 20-16 22 17 12-8 14 11v19H0z" fill="#8C3B4A"/>
+        <path d="M18 100c1-15 13-22 32-22s31 7 32 22z" fill="#1E2A4A"/><path d="M38 80l12 13 12-13" fill="none" stroke="#3B4C7A" stroke-width="3"/><path d="M74 84L92 56" stroke="#475569" stroke-width="4" stroke-linecap="round"/><path d="M80 70l8 5" stroke="#FBBF24" stroke-width="3.500" stroke-linecap="round"/>
+        <path d="M74 38q14-4 20 5-10 0-13 4 7 2 9 9-10-4-16-9z" fill="#B91C1C"/>
+        <ellipse cx="50" cy="50" rx="27" ry="29" fill="#26345C"/><path d="M26 45q24-8 48 0 2 9-3 15-21 6-42 0-5-6-3-15z" fill="#F2C79E"/>
+        <path d="M23 38q27-11 54 0l-.5 8q-26.500-10-53 0z" fill="#DC2626"/><rect x="42" y="32.500" width="16" height="8.500" rx="2" fill="#CBD5E1"/><path d="M46 37h8" stroke="#64748B" stroke-width="1.800" stroke-linecap="round"/>
+        <ellipse cx="39" cy="53" rx="5" ry="4" fill="#fff"/><ellipse cx="61" cy="53" rx="5" ry="4" fill="#fff"/>${eyes(40, 60, 53, 3)}<path d="M32 48l12 3M68 48l-12 3" stroke="#1F2937" stroke-width="2.600" stroke-linecap="round"/>
+        <path d="M28 62q22 7 44 0" fill="none" stroke="#1A2547" stroke-width="1.500"/>`) },
+      { id: 'frost', tier: 4, name: 'Frost', price: 30, desc: 'Stays cool under pressure.', svg: drawn('Frost, a pale blue ice dragon', `
+        <rect width="100" height="100" fill="#0E4C78"/><path d="M0 100L14 62l12 24 12-34 14 36 12-30 14 26 10-18 12 34z" fill="#1D6FA3"/>${stars([[14, 20, 5], [86, 24, 6], [80, 58, 3.5], [9, 48, 3.5], [66, 8, 3]], '#D9F6FF')}
+        <path d="M26 100c0-17 9-26 24-26s24 9 24 26z" fill="#6CC7EC"/><path d="M38 100c0-13 4-19 12-19s12 6 12 19z" fill="#DDF6FF"/><path d="M41 88h18M40 94h20" stroke="#A9DFF3" stroke-width="1.600"/>
+        <path d="M31 33Q22 24 24 7q12 7 16 20zM69 33q9-9 7-26-12 7-16 20z" fill="#E9FBFF"/><path d="M27 17l7 2M73 17l-7 2" stroke="#A9DFF3" stroke-width="2"/>
+        <path d="M26 50L8 39l5 13-6 6 19 5zM74 50l18-11-5 13 6 6-19 5z" fill="#3FA3D4"/>
+        <path d="M50 23c17 0 26 10 26 24 0 8-4 12-7 17-3 8-9 13-19 13s-16-5-19-13c-3-5-7-9-7-17 0-14 9-24 26-24z" fill="#7FD3F2"/>
+        <path d="M50 14l5 13-5 9-5-9z" fill="#E9FBFF"/><ellipse cx="50" cy="65" rx="17" ry="11" fill="#BDEBFB"/><ellipse cx="44" cy="61" rx="1.800" ry="2.300" fill="#1B5E87"/><ellipse cx="56" cy="61" rx="1.800" ry="2.300" fill="#1B5E87"/>
+        <path d="M37 67q13 9 26 0" fill="none" stroke="#1B5E87" stroke-width="2" stroke-linecap="round"/><path d="M41 69l2 5 3-3.500zM59 69l-2 5-3-3.500z" fill="#fff"/>
+        <ellipse cx="38" cy="47" rx="6" ry="6.500" fill="#fff"/><ellipse cx="62" cy="47" rx="6" ry="6.500" fill="#fff"/>${eyes(39, 61, 47.5, 4.3, '#0B4A75')}<path d="M30 39l13 3M70 39l-13 3" stroke="#2A86B8" stroke-width="3" stroke-linecap="round"/>`) },
+      { id: 'nova', tier: 4, name: 'Nova', price: 35, desc: 'Came 4 light-years for the daily.', svg: drawn('Nova, a green alien with big eyes and glowing antennae', `
+        <rect width="100" height="100" fill="#3B1168"/><ellipse cx="50" cy="60" rx="58" ry="26" fill="#5B1E96"/><circle cx="17" cy="22" r="9" fill="#F472B6"/><ellipse cx="17" cy="22" rx="16" ry="3.500" fill="none" stroke="#FBCFE8" stroke-width="2" transform="rotate(-18 17 22)"/>${stars([[84, 14, 4], [92, 40, 3], [8, 52, 3], [71, 8, 2.5]])}
+        <path d="M23 100c1-14 11-21 27-21s26 7 27 21z" fill="#CBD5E1"/><path d="M40 80l10 9 10-9v20H40z" fill="#7C3AED"/><circle cx="50" cy="95" r="3" fill="#A3E635"/>
+        <path d="M37 27Q31 14 27 13M63 27q6-13 10-14" fill="none" stroke="#5CB52C" stroke-width="3.500" stroke-linecap="round"/><circle cx="26" cy="12" r="8" fill="#FDE047" opacity=".3"/><circle cx="74" cy="12" r="8" fill="#FDE047" opacity=".3"/><circle cx="26" cy="12" r="4.500" fill="#FDE047"/><circle cx="74" cy="12" r="4.500" fill="#FDE047"/>
+        <path d="M50 21c21 0 33 11 33 25 0 17-18 35-33 35S17 63 17 46c0-14 12-25 33-25z" fill="#84CC3A"/><path d="M50 21c21 0 33 11 33 25 0 3-1 7-2 10-3-16-14-25-31-25s-28 9-31 25c-1-3-2-7-2-10 0-14 12-25 33-25z" fill="#A6E45C"/>
+        <ellipse cx="35" cy="51" rx="9" ry="12.500" fill="#130A2A" transform="rotate(-20 35 51)"/><ellipse cx="65" cy="51" rx="9" ry="12.500" fill="#130A2A" transform="rotate(20 65 51)"/><circle cx="33" cy="46" r="3.300" fill="#fff"/><circle cx="63" cy="46" r="3.300" fill="#fff"/><circle cx="38" cy="56" r="1.700" fill="#C4B5FD"/><circle cx="68" cy="56" r="1.700" fill="#C4B5FD"/>
+        <path d="M43 70q7 5 14 0" fill="none" stroke="#2F6B12" stroke-width="2.200" stroke-linecap="round"/><circle cx="48" cy="63" r="1" fill="#2F6B12"/><circle cx="52" cy="63" r="1" fill="#2F6B12"/>`) },
+      { id: 'bea', tier: 5, name: 'Queen Bea', price: 60, desc: 'The whole hive checks her answers.', svg: drawn('Queen Bea, a bee wearing a gold crown and a red cape', `
+        <rect width="100" height="100" fill="#F9B938"/><path d="M12 2l11 6.500v13L12 28 1 21.500v-13zM88 2l11 6.500v13L88 28l-11-6.500v-13zM50-18L61-11.500v13L50 8 39 1.500v-13zM1 34l10 6v12L1 58zM99 34l-10 6v12l10 6z" fill="#FCCF6A" stroke="#E79E16" stroke-width="2"/>
+        <ellipse cx="17" cy="62" rx="17" ry="11" fill="#EAF7FF" opacity=".92" transform="rotate(28 17 62)"/><ellipse cx="83" cy="62" rx="17" ry="11" fill="#EAF7FF" opacity=".92" transform="rotate(-28 83 62)"/>
+        <path d="M19 100c1-17 12-25 31-25s30 8 31 25z" fill="#B91C1C"/><path d="M33 100c1-13 6-19 17-19s16 6 17 19z" fill="#3A2412"/><path d="M34 93h32v6H34z" fill="#FDD04C"/><path d="M27 79q23 13 46 0l2 6q-25 14-50 0z" fill="#FFFDF5"/><path d="M33 84v3m9 1v3m16-3v3m9-7v3" stroke="#1F2937" stroke-width="2" stroke-linecap="round"/>
+        <circle cx="50" cy="53" r="27" fill="#FDD04C"/><path d="M25 43q25-13 50 0-3-17-25-17T25 43z" fill="#3A2412"/>
+        ${eyes(39, 61, 54, 5.2, '#2B1A10')}<path d="M32 48l-4-3m5 0l-2-4M68 48l4-3m-5 0l2-4" stroke="#2B1A10" stroke-width="1.800" stroke-linecap="round"/><path d="M43 65q7 7 14 0" fill="#B91C1C" stroke="#7F1D1D" stroke-width="1.500" stroke-linejoin="round"/><circle cx="31" cy="62" r="4" fill="#F78C4B" opacity=".65"/><circle cx="69" cy="62" r="4" fill="#F78C4B" opacity=".65"/>
+        <path d="M31 31L27 9l12 9L50 5l11 13 12-9-4 22q-19-7-38 0z" fill="#FFE27A" stroke="#C67A05" stroke-width="1.800" stroke-linejoin="round"/><circle cx="50" cy="20" r="3.200" fill="#DC2626"/><circle cx="38" cy="23.500" r="2.200" fill="#2563EB"/><circle cx="62" cy="23.500" r="2.200" fill="#2563EB"/>`) },
+      { id: 'leo', tier: 5, name: 'Sir Leo', price: 75, desc: 'Has never once gone over.', svg: drawn('Sir Leo, a lion knight in silver armor with a blue plume', `
+        <rect width="100" height="100" fill="#4C3AA8"/><path d="M50 50L-10 20v-30h30zM50 50L60-10h50v20zM50 50l60 10v50H80zM50 50L30 110h-50V70z" fill="#5E4BC2"/>
+        <path d="M12 100c2-17 15-24 38-24s36 7 38 24z" fill="#AEBBCD"/><path d="M12 100c1-10 6-17 15-20l5 20zM88 100c-1-10-6-17-15-20l-5 20z" fill="#DCE4EE"/><path d="M50 82l9 4v8q-3 6-9 6t-9-6v-8z" fill="#2563EB" stroke="#FBBF24" stroke-width="2"/><path d="M50 87v8m-4-4h8" stroke="#FBBF24" stroke-width="2"/>
+        <path d="M50 15l10 6 11-1 4 10 10 6-2 11 5 10-8 8-2 11-11 2-8 7-9-4-9 4-8-7-11-2-2-11-8-8 5-10-2-11 10-6 4-10 11 1z" fill="#A84E12"/>
+        <ellipse cx="50" cy="55" rx="25" ry="24" fill="#F6B24A"/><path d="M50 60c10 0 15 4 15 9 0 6-6 10-15 10s-15-4-15-10c0-5 5-9 15-9z" fill="#FCE4B5"/>
+        ${eyes(39, 61, 54, 4.2, '#3B2106')}<path d="M44 61q6-3 12 0-1 6-6 6.500-5-.5-6-6.500z" fill="#5A2A0A"/><path d="M50 67v3q-4 4-9 1m9-1q4 4 9 1" fill="none" stroke="#5A2A0A" stroke-width="1.900" stroke-linecap="round"/>
+        <path d="M52 16Q50 0 68 1q14 2 15 17Q74 9 66 12q-7 2-9 7z" fill="#38BDF8"/><path d="M57 14q3-8 13-7" fill="none" stroke="#BAE6FD" stroke-width="2" stroke-linecap="round"/>
+        <path d="M23 48C22 26 34 15 50 15s28 11 27 33l-6-1q-3-8-21-8t-21 8z" fill="#DCE4EE"/><path d="M50 15c16 0 28 11 27 33l-6-1q-2-6-12-7.500Q59 24 50 15z" fill="#B6C3D4"/><path d="M23 48q1-14 27-14t27 14l-6-1q-3-8-21-8t-21 8z" fill="#8B9BB2"/><path d="M50 15v20" stroke="#FBBF24" stroke-width="3.500"/><circle cx="28.500" cy="43" r="1.500" fill="#FBBF24"/><circle cx="71.500" cy="43" r="1.500" fill="#FBBF24"/>`) },
+      { id: 'aurum', tier: 6, name: 'Aurum', price: 120, desc: 'Sleeps on a pile of Zents.', svg: drawn('Aurum, a golden dragon with ruby horns on a pile of gold', `
+        <rect width="100" height="100" fill="#6B0F1F"/><circle cx="50" cy="46" r="44" fill="#8F1A2C"/><circle cx="50" cy="46" r="34" fill="#B0263A"/>${stars([[12, 14, 4.5], [89, 12, 5], [93, 62, 3], [7, 60, 3.5]], '#FFE9A8')}
+        <path d="M34 34Q18 27 14 6q18 5 28 21zM66 34q16-7 20-28-18 5-28 21z" fill="#FFF1C2"/><path d="M20 15l8-1M80 15l-8-1M26 24l7-3M74 24l-7-3" stroke="#E0A526" stroke-width="2.200"/>
+        <path d="M28 52L7 36l3 14-8 4 9 5-4 9 22-4zM72 52l21-16-3 14 8 4-9 5 4 9-22-4z" fill="#D98A0B"/>
+        <path d="M27 100c0-18 8-26 23-26s23 8 23 26z" fill="#F0AE1E"/><path d="M50 21c18 0 28 11 28 26 0 8-4 13-7 18-3 9-10 14-21 14s-18-5-21-14c-3-5-7-10-7-18 0-15 10-26 28-26z" fill="#FBC531"/>
+        <path d="M50 10l7 15-7 11-7-11z" fill="#EF4444"/><path d="M50 10l7 15h-7z" fill="#F87171"/><path d="M36 28l3 6 5-3zM64 28l-3 6-5-3z" fill="#E0951A"/>
+        <ellipse cx="50" cy="66" rx="19" ry="11.500" fill="#FFE08A"/><ellipse cx="43" cy="61.500" rx="2" ry="2.500" fill="#8A4B06"/><ellipse cx="57" cy="61.500" rx="2" ry="2.500" fill="#8A4B06"/><path d="M35 67q15 10 30 0" fill="none" stroke="#8A4B06" stroke-width="2.200" stroke-linecap="round"/><path d="M39 69.500l2 5.500 3.500-3.500zM61 69.500L59 75l-3.500-3.500z" fill="#fff"/>
+        <path d="M33 62Q18 62 13 78M67 62q15 0 20 16" fill="none" stroke="#FFE9A8" stroke-width="2.600" stroke-linecap="round"/>
+        <ellipse cx="37" cy="48" rx="7" ry="6" fill="#FFF7DB"/><ellipse cx="63" cy="48" rx="7" ry="6" fill="#FFF7DB"/><ellipse cx="38" cy="48" rx="3.600" ry="5" fill="#DC2626"/><ellipse cx="62" cy="48" rx="3.600" ry="5" fill="#DC2626"/><ellipse cx="38" cy="48" rx="1.300" ry="4" fill="#2A0509"/><ellipse cx="62" cy="48" rx="1.300" ry="4" fill="#2A0509"/><path d="M28 39l16 5M72 39l-16 5" stroke="#C27A08" stroke-width="3.400" stroke-linecap="round"/>
+        <path d="M0 100q4-10 14-10 3-6 11-5 8-6 15 2 10-5 18 0 8-6 15 0 9-3 13 4 11 0 14 9z" fill="#E9A315"/>${[[12, 95], [24, 91], [37, 95], [50, 92], [63, 95], [76, 91], [89, 95]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="6.500" ry="4" fill="#FFD95A" stroke="#C27A08" stroke-width="1.200"/>`).join('')}`) },
+      { id: 'zenith', tier: 6, name: 'Zenith', price: 150, desc: 'Knows every answer. Will not tell you.', svg: drawn('Zenith, a cosmic being made of night sky with a crown of stars', `
+        <rect width="100" height="100" fill="#0A0B2E"/><ellipse cx="24" cy="24" rx="34" ry="22" fill="#2A1A6B" transform="rotate(-30 24 24)"/><ellipse cx="82" cy="72" rx="32" ry="24" fill="#123B7A" transform="rotate(-30 82 72)"/>
+        <circle cx="50" cy="48" r="39" fill="none" stroke="#8B7BFF" stroke-width="1" opacity=".7"/><circle cx="50" cy="48" r="44" fill="none" stroke="#5EEAD4" stroke-width="1" stroke-dasharray="2 5"/><circle cx="19" cy="24" r="3" fill="#FDE68A"/><circle cx="92" cy="58" r="3.500" fill="#F9A8D4"/><circle cx="14" cy="73" r="2.500" fill="#5EEAD4"/>
+        <path d="M12 100c2-17 15-25 38-25s36 8 38 25z" fill="#3B2C9E"/><path d="M38 77l12 23 12-23-12 5z" fill="#6D5CE8"/><path d="M12 100c1-9 5-15 11-19l7 19zM88 100c-1-9-5-15-11-19l-7 19z" fill="#5141C4"/>
+        <path d="M50 19c17 0 26 11 26 27 0 19-12 35-26 35S24 65 24 46c0-16 9-27 26-27z" fill="#5B4BE0"/><path d="M50 19c17 0 26 11 26 27 0 19-12 35-26 35 9-10 12-22 12-34 0-13-4-22-12-28z" fill="#8B6CF5"/>
+        ${stars([[33, 38, 2.5], [67, 62, 3], [38, 68, 2], [70, 40, 2], [55, 73, 2.2], [31, 55, 1.8]], '#E0E7FF')}
+        <path d="M31 50q8-7 14 0-7 6-14 0zM55 50q6-7 14 0-7 6-14 0z" fill="#CFFAFE"/><circle cx="38.500" cy="49.500" r="2.200" fill="#22D3EE"/><circle cx="61.500" cy="49.500" r="2.200" fill="#22D3EE"/><path d="M43 65q7 4 14 0" fill="none" stroke="#CFFAFE" stroke-width="2.200" stroke-linecap="round"/>
+        <path d="M43 31h14l-3 3.500h-4l7 7.500-3 3.500H43l3-3.500h4l-7-7.500z" fill="#FDE68A"/>
+        ${stars([[50, 11, 9], [32, 17, 6.5], [68, 17, 6.5], [20, 34, 4.5], [80, 34, 4.5]], '#FDE68A')}`) }
     ];
 
-    function paintAvatar(elId) {
-      const item = SHOP_ITEMS.find(x => x.id === appState.profile.avatar && appState.owned.includes(x.id));
-      if (!item) return;
-      const el = document.getElementById(elId);
-      el.innerHTML = item.svg;
-      el.style.overflow = 'hidden';
+    /* Banners: a frame around your avatar that grows with the Zents you have ever earned */
+    const TIERS = [
+      { name: 'Bronze', at: 0, key: 'bronze', glow: '#C98148' },
+      { name: 'Silver', at: 10, key: 'silver', glow: '#AAB7C8' },
+      { name: 'Gold', at: 25, key: 'gold', glow: '#F5B92E' },
+      { name: 'Platinum', at: 50, key: 'platinum', glow: '#9CCFD4' },
+      { name: 'Diamond', at: 100, key: 'diamond', glow: '#5CC8F5' },
+      { name: 'Crowned Diamond', at: 250, key: 'diamond', glow: '#5CC8F5' },
+      { name: 'Royal Diamond', at: 500, key: 'royal', glow: '#A78BFA' }
+    ];
+    const tierOf = z => TIERS.reduce((t, x, i) => z >= x.at ? i : t, 0);
+    const gem = (x, y, r) => `<g transform="translate(${x} ${y}) scale(${r / 10})"><path d="M-6-8H6L11-2 0 11-11-2z" fill="url(#zg-gem)" stroke="#fff" stroke-width="1.800" stroke-linejoin="round"/><path d="M-11-2H11M-6-8L-4-2 0 11 4-2 6-8M-4-2L0-8 4-2" fill="none" stroke="#fff" stroke-width="1" opacity=".75"/></g>`;
+    const CROWN = `<g transform="translate(50 -1)"><path d="M-21 9L-25-11-12-3 0-18 12-3 25-11 21 9Q0 3-21 9z" fill="url(#zg-gold)" stroke="#8A5A00" stroke-width="1.800" stroke-linejoin="round"/><path d="M-20.500 6Q0 0 20.500 6" fill="none" stroke="#FFF3C4" stroke-width="1.600"/><circle cx="-25" cy="-11.500" r="2.800" fill="#FFE27A" stroke="#8A5A00" stroke-width="1"/><circle cx="0" cy="-19" r="3.200" fill="#FFE27A" stroke="#8A5A00" stroke-width="1"/><circle cx="25" cy="-11.500" r="2.800" fill="#FFE27A" stroke="#8A5A00" stroke-width="1"/><circle cx="0" cy="-5" r="3" fill="#38BDF8" stroke="#fff" stroke-width=".8"/></g>`;
+    const ROYAL_CROWN = `<g transform="translate(50 -1)"><path d="M-22 4Q-34-18-12-20 0-22 0-14 0-22 12-20 34-18 22 4z" fill="#A21C4B"/><path d="M-22 4Q-34-18-12-20-2-22 0-13 2-22 12-20 34-18 22 4M0-13V4" fill="none" stroke="#8A5A00" stroke-width="5"/><path d="M-22 4Q-34-18-12-20-2-22 0-13 2-22 12-20 34-18 22 4M0-13V4" fill="none" stroke="url(#zg-gold)" stroke-width="3.200"/>
+      <circle cx="0" cy="-20" r="4.200" fill="url(#zg-gold)" stroke="#8A5A00" stroke-width="1"/><path d="M0-32v9M-4-28h8" stroke="#8A5A00" stroke-width="4.200" stroke-linecap="round"/><path d="M0-32v9M-4-28h8" stroke="#FFE27A" stroke-width="2.400" stroke-linecap="round"/>
+      <path d="M-25 2Q0-6 25 2l-2 9Q0 3-23 11z" fill="url(#zg-gold)" stroke="#8A5A00" stroke-width="1.500" stroke-linejoin="round"/><circle cx="0" cy="2.500" r="3" fill="#E11D48" stroke="#fff" stroke-width=".8"/><circle cx="-11" cy="3.700" r="2.200" fill="#38BDF8" stroke="#fff" stroke-width=".7"/><circle cx="11" cy="3.700" r="2.200" fill="#38BDF8" stroke="#fff" stroke-width=".7"/><circle cx="-19" cy="5.500" r="1.600" fill="#34D399"/><circle cx="19" cy="5.500" r="1.600" fill="#34D399"/></g>`;
+    // Drawn on a 100 x 100 square that sits over the avatar, so it scales to any size
+    function frameArt(t) {
+      const T = TIERS[t], g = `url(#zg-${T.key})`;
+      const ring = `<rect x="4.500" y="4.500" width="91" height="91" rx="25" fill="none" stroke="rgba(15,23,42,.35)" stroke-width="10.500"/><rect x="4.500" y="4.500" width="91" height="91" rx="25" fill="none" stroke="${g}" stroke-width="9"/>`;
+      const inner = `<rect x="9.500" y="9.500" width="81" height="81" rx="20.500" fill="none" stroke="#fff" stroke-width="1.200" opacity=".65"/>`;
+      const dot = [[13, 13], [87, 13], [13, 87], [87, 87]];
+      if (t === 0) return ring + dot.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2.600" fill="#6E3B16"/><circle cx="${x - .6}" cy="${y - .6}" r="1.100" fill="#F1C49B"/>`).join('');
+      if (t === 1) return ring + inner + [[50, 4.5, 0], [95.5, 50, 90], [50, 95.5, 0], [4.5, 50, 90]].map(([x, y, a]) => `<rect x="${x - 9}" y="${y - 4}" width="18" height="8" rx="4" transform="rotate(${a} ${x} ${y})" fill="#F8FAFC" stroke="#64748B" stroke-width="1.400"/>`).join('');
+      const star = (x, y, r) => `<path d="M${Array.from({ length: 10 }, (_, i) => { const a = Math.PI * (i / 5 - .5), q = i % 2 ? r * .45 : r; return `${(x + q * Math.cos(a)).toFixed(1)} ${(y + q * Math.sin(a)).toFixed(1)}`; }).join('L')}z" fill="#FFF3C4" stroke="#8A5A00" stroke-width="1.500" stroke-linejoin="round"/>`;
+      if (t === 2) return ring + inner + star(50, 95, 12) + star(29, 97, 6.5) + star(71, 97, 6.5);
+      const wings = c => `<path d="M34 93Q14 108 4 92 0 85-4 74 8 82 14 78q-6-4-8-13 9 10 16 15 8 6 12 13z" fill="${g}" stroke="${c}" stroke-width="1.500" stroke-linejoin="round"/><path d="M66 93q20 15 30-1 4-7 8-18-12 8-18 4 6-4 8-13-9 10-16 15-8 6-12 13z" fill="${g}" stroke="${c}" stroke-width="1.500" stroke-linejoin="round"/>`;
+      if (t === 3) return ring + inner + wings('#3F7C86') + `<path d="M50 83l11 11-11 11-11-11z" fill="#E6FBFA" stroke="#3F7C86" stroke-width="1.800"/><path d="M50 88l6 6-6 6-6-6z" fill="#5BB7BE"/>`;
+      const c = t === 6 ? '#5B21B6' : '#0B6E9C';
+      return ring + inner + wings(c) + gem(50, 94, 14) + (t === 6 ? gem(4.5, 45, 7) + gem(95.5, 45, 7) : '') + (t === 4 ? gem(14, 9, 6) + gem(86, 9, 6) : t === 5 ? CROWN : ROYAL_CROWN);
+    }
+    // px is the full width including the frame. The crown sits above it, so rows with crowns leave some room.
+    const framed = (inside, bg, t, px, extra = '') => `<span class="z-frame" style="width:${px}px;height:${px}px;font-size:${Math.round(px * .4)}px"><span class="z-frame-in" style="background:${bg}">${inside}</span><svg viewBox="0 0 100 100" aria-hidden="true">${frameArt(t)}</svg>${extra}</span>`;
+
+    // Lifetime Zents = what you have now + what you spent. It never goes down when you buy something.
+    const spentZents = s => s.owned.reduce((n, id) => n + (SHOP_ITEMS.find(x => x.id === id)?.price || 0), 0);
+    const lifetimeZents = (s = appState) => Math.max(0, (Number(s.zents) || 0) + spentZents(s));
+    const zentBalance = () => Math.max(0, Number(appState.zents) || 0);
+    const zentsText = n => `${n.toLocaleString()} Zent${n === 1 ? '' : 's'}`;
+    const moreZents = n => `${n.toLocaleString()} more Zent${n === 1 ? '' : 's'}`;
+    const myAvatar = () => SHOP_ITEMS.find(x => x.id === appState.profile.avatar && appState.owned.includes(x.id));
+    const myFrame = (px, t = tierOf(lifetimeZents())) => framed(myAvatar()?.svg || escapeHtml((appState.profile.name || 'G').charAt(0).toUpperCase()), appState.profile.color, t, px);
+    const zentBar = (n, of, t) => `<div class="h-2.5 overflow-hidden rounded-full" style="background:var(--border)" role="progressbar" aria-valuemin="0" aria-valuemax="${of}" aria-valuenow="${Math.min(n, of)}" aria-label="Progress to ${TIERS[t].name}"><div class="h-full rounded-full" style="width:${Math.min(100, n / of * 100)}%;background:${TIERS[t].glow}"></div></div>`;
+
+    // Where you are and what comes next. Shown in the shop, in the dropdown and on your stats page.
+    function tierProgress() {
+      const z = lifetimeZents(), t = tierOf(z), next = TIERS[t + 1];
+      if (!next) return `<div class="text-sm font-bold z-text-primary">You reached the top banner!</div><div class="mt-0.5 text-xs z-text-secondary">${zentsText(z)} earned so far.</div>`;
+      return `<div class="mb-1.5 flex items-baseline justify-between gap-3 text-sm"><span class="font-bold z-text-primary">Next: ${next.name}</span><span class="font-mono-num shrink-0 text-xs font-bold z-text-secondary">${z.toLocaleString()} / ${next.at.toLocaleString()}</span></div>${zentBar(z, next.at, t + 1)}<div class="mt-1.5 text-xs z-text-secondary">Earn ${moreZents(next.at - z)} to get there.</div>`;
     }
 
+    const dropOpen = {};
+    function progressDrop(where) {
+      const z = lifetimeZents(), t = tierOf(z), s = myStats(), spent = spentZents(appState);
+      const today = DAILY_CATEGORIES.filter(c => appState.daily.completed[`${getTodayKey()}:${c.key}`]).length, left = DAILY_CATEGORIES.length - today;
+      const tile = (v, label) => `<div class="z-card rounded-xl px-2 py-3 text-center"><div class="font-mono-num truncate text-base font-extrabold z-text-primary">${v}</div><div class="mt-0.5 text-xs z-text-muted">${label}</div></div>`;
+      const head = text => `<h3 class="mb-2 mt-5 text-sm font-extrabold z-text-primary">${text}</h3>`;
+      const rows = TIERS.map((T, i) => {
+        const got = i <= t;
+        return `<li class="flex items-center gap-3.5 rounded-xl px-3 ${i > 4 ? 'pb-2.5 pt-5' : 'py-2.5'} ${i === t ? 'z-card' : ''}" ${i === t ? 'aria-current="true"' : ''}><span class="${got ? '' : 'opacity-60 grayscale'}">${myFrame(44, i)}</span><div class="min-w-0 flex-1"><div class="flex items-baseline justify-between gap-2"><span class="text-sm font-extrabold z-text-primary">${T.name}</span><span class="shrink-0 text-xs font-bold ${got ? 'text-emerald-600 dark:text-emerald-400' : 'z-text-muted'}">${i === t ? 'Your banner' : got ? 'Reached' : `${(T.at - z).toLocaleString()} to go`}</span></div>${got ? `<div class="text-xs z-text-secondary">${T.at ? `${zentsText(T.at)} earned` : 'Everyone starts here'}</div>` : `<div class="mt-1.5">${zentBar(z, T.at, i)}</div><div class="font-mono-num mt-1 text-xs z-text-muted">${z.toLocaleString()} / ${T.at.toLocaleString()}</div>`}</div></li>`;
+      }).join('');
+      return `<details class="z-drop z-card-muted rounded-2xl" ${dropOpen[where] ? 'open' : ''} ontoggle="dropOpen['${where}'] = this.open">
+        <summary class="flex cursor-pointer items-center gap-3 rounded-2xl p-4"><span class="min-w-0 flex-1"><span class="block text-sm font-extrabold z-text-primary">Stats and progress</span><span class="block text-xs z-text-secondary">${TIERS[t].name} banner, ${zentsText(z)} earned</span></span><svg class="z-chevron h-5 w-5 shrink-0 z-text-secondary" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 9l6 6 6-6"></path></svg></summary>
+        <div class="px-4 pb-4">
+          <div class="z-card rounded-xl p-4">${tierProgress()}</div>
+          ${head('Banners')}<ol class="space-y-1">${rows}</ol>
+          ${head('Zents')}<div class="grid grid-cols-3 gap-2">${tile(zentBalance().toLocaleString(), 'To spend')}${tile(spent.toLocaleString(), 'Spent')}${tile(`${appState.owned.filter(id => SHOP_ITEMS.some(x => x.id === id)).length} / ${SHOP_ITEMS.length}`, 'Avatars')}</div>
+          <p class="mt-2 text-xs z-text-secondary">${left ? `You can still earn ${zentsText(left)} from today's daily challenges.` : "You finished all of today's daily challenges."} Every match you finish earns 1 more.</p>
+          ${left ? `<button type="button" onclick="closeAppModal();closeAccountModal();switchTab('daily')" class="mt-2 text-sm font-bold text-indigo-600 hover:underline dark:text-indigo-400">Play today's challenges</button>` : ''}
+          ${head('Your stats')}<div class="grid grid-cols-3 gap-2">${tile(formatNum(num(s.games)), 'Games')}${tile(formatNum(num(s.points)), 'Points')}${tile('🔥 ' + num(s.streak), 'Day streak')}${tile(pct(s.n.on_w, s.n.on_p), 'Online wins')}${tile(pct(s.n.bot_w, s.n.bot_p), 'Wins vs bots')}${tile(num(s.n.bull).toLocaleString(), 'Bullseyes')}</div>
+          <button type="button" onclick="closeAppModal();closeAccountModal();openStats()" class="mt-3 w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">See all your stats</button>
+        </div></details>`;
+    }
+
+    let pendingTier = null;
     function earnZent() {
-      appState.zents = (appState.zents || 0) + 1;
+      const before = tierOf(lifetimeZents());
+      appState.zents = (Number(appState.zents) || 0) + 1;
+      if (tierOf(lifetimeZents()) > before) pendingTier = tierOf(lifetimeZents());
       saveState();
+      syncProfileUI();
       showToast('+1 Zent earned!');
+    }
+    // Waits until the results are on screen, so it never covers a question
+    function showTierUp() {
+      if (pendingTier === null || !document.getElementById('appModal').classList.contains('hidden')) return;
+      const T = TIERS[pendingTier], n = SHOP_ITEMS.filter(x => x.tier === pendingTier).length;
+      openAppModal(`<div id="tierUp" class="text-center"><div class="pb-6 ${pendingTier > 4 ? 'pt-14' : 'pt-4'}">${myFrame(136, pendingTier)}</div><h2 class="text-2xl font-black z-text-primary">You reached ${T.name}!</h2><p class="mt-2 text-sm z-text-secondary">You've earned ${zentsText(lifetimeZents())} so far. Your new banner is on, and ${n} new avatars are open in the shop.</p><div class="mt-6 flex gap-2"><button onclick="closeAppModal()" class="z-card-muted flex-1 rounded-xl py-3 text-sm font-bold z-text-primary">Keep playing</button><button onclick="closeAppModal();switchTab('shop')" class="flex-1 rounded-xl bg-indigo-600 py-3 text-sm font-extrabold text-white hover:bg-indigo-700">See the shop</button></div></div>`);
+      playTone(880, 0.16);
+      pendingTier = null;
     }
 
     function renderShop() {
-      document.getElementById('shopBalance').textContent = appState.zents;
-      document.getElementById('shopGrid').innerHTML = SHOP_ITEMS.map(x => {
-        const owned = appState.owned.includes(x.id), on = owned && appState.profile.avatar === x.id;
-        const label = on ? 'Stop using' : owned ? 'Use avatar' : `Unlock for ${x.price} Zent${x.price === 1 ? '' : 's'}`;
-        return `
-          <div class="z-card rounded-2xl p-5">
-            <div class="relative mx-auto h-40 w-40 overflow-hidden rounded-2xl">${x.svg}${owned ? '' : '<span class="absolute right-2 top-2 rounded-lg bg-slate-900 px-2 py-1 text-sm" title="Locked">🔒</span>'}</div>
-            <h2 class="mt-4 text-lg font-extrabold z-text-primary">${escapeHtml(x.name)}</h2>
-            <p class="text-sm z-text-secondary">${escapeHtml(x.desc)}</p>
-            <button onclick="${owned ? 'useItem' : 'buyItem'}('${x.id}')" class="mt-4 w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">${label}</button>
-          </div>`;
+      const z = lifetimeZents(), t = tierOf(z), bal = zentBalance();
+      document.getElementById('shopBalance').textContent = bal.toLocaleString();
+      document.getElementById('shopTier').innerHTML = `<div class="flex items-center gap-5"><span class="${t > 4 ? 'pt-6' : ''}">${myFrame(84)}</span><div class="min-w-0 flex-1"><div class="text-lg font-black z-text-primary">${TIERS[t].name} banner</div><div class="mt-2">${tierProgress()}</div></div></div>`;
+      document.getElementById('shopProgress').innerHTML = progressDrop('shop');
+      document.getElementById('shopGrid').innerHTML = TIERS.map((T, i) => {
+        const open = i <= t;
+        const cards = SHOP_ITEMS.filter(x => x.tier === i).map(x => {
+          const owned = appState.owned.includes(x.id), on = owned && appState.profile.avatar === x.id, short = x.price - bal, can = owned || (open && short <= 0);
+          const label = on ? 'Stop using' : owned ? 'Use avatar' : !open ? `Reach ${T.name}` : short > 0 ? `Need ${moreZents(short)}` : `Buy for ${zentsText(x.price)}`;
+          return `<div class="z-card-muted flex flex-col rounded-2xl p-3 sm:p-4">
+              <div class="relative aspect-square w-full overflow-hidden rounded-2xl"><div class="h-full w-full ${open || owned ? '' : 'opacity-50 grayscale'}">${x.svg}</div>${on ? '<span class="absolute left-2 top-2 rounded-lg bg-emerald-600 px-2 py-1 text-xs font-bold text-white">In use</span>' : ''}${owned ? '' : `<span class="absolute right-2 top-2 rounded-lg bg-slate-900 px-2 py-1 text-xs font-bold text-white">${open ? '' : '🔒 '}${zentsText(x.price)}</span>`}</div>
+              <h3 class="mt-3 font-extrabold z-text-primary">${escapeHtml(x.name)}</h3>
+              <p class="mb-3 text-xs z-text-secondary sm:text-sm">${escapeHtml(x.desc)}</p>
+              <button onclick="${owned ? 'useItem' : 'buyItem'}('${x.id}')" ${can ? '' : 'disabled'} class="mt-auto w-full rounded-xl px-2 py-2.5 text-xs font-bold sm:text-sm ${!can ? 'z-card cursor-not-allowed z-text-muted' : on ? 'z-card z-text-primary hover:border-indigo-400' : owned ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'bg-indigo-600 text-white hover:bg-indigo-700'}">${label}</button>
+            </div>`;
+        }).join('');
+        const badge = framed(open ? '✓' : '🔒', open ? '#334155' : '#64748B', i, 48);
+        return `<section class="z-card rounded-3xl p-4 sm:p-6 ${i === TIERS.length - 1 ? 'lg:col-span-2' : ''}"><div class="mb-4 flex items-center gap-4 ${i > 4 ? 'pt-3' : ''}">${badge}<div class="min-w-0 flex-1"><h2 class="text-lg font-black z-text-primary sm:text-xl">${T.name}</h2><p class="text-sm z-text-secondary">${open ? 'Unlocked' : `Unlocks at ${zentsText(T.at)} earned. ${(T.at - z).toLocaleString()} to go.`}</p></div></div><div class="grid grid-cols-2 gap-3 sm:gap-4 ${i === TIERS.length - 1 ? 'lg:mx-auto lg:max-w-xl' : ''}">${cards}</div></section>`;
       }).join('');
     }
 
     function buyItem(id) {
       const x = SHOP_ITEMS.find(i => i.id === id);
       if (!x || appState.owned.includes(id)) return;
-      if (appState.zents < x.price) return showToast('Not enough Zents. Finish a match to earn one!');
+      if (tierOf(lifetimeZents()) < x.tier) return showToast(`Reach ${TIERS[x.tier].name} to unlock ${x.name}`);
+      if (zentBalance() < x.price) return showToast('Not enough Zents. Finish a match to earn one!');
       appState.zents -= x.price;
       appState.owned.push(id);
       saveState();
@@ -2644,23 +2855,22 @@
     }
 
     function openAccountModal() {
+      const box = document.getElementById('accountModal'), fresh = box.classList.contains('hidden');
+      if (fresh) dropOpen.profile = false;
       const p = appState.profile;
       document.getElementById('accountNameInput').value = p.name;
-      document.getElementById('modalAvatarPreview').textContent = (p.name || 'G').charAt(0).toUpperCase();
-      document.getElementById('modalAvatarPreview').style.backgroundColor = p.color;
-      paintAvatar('modalAvatarPreview');
+      const z = lifetimeZents();
+      document.getElementById('modalAvatarPreview').innerHTML = myFrame(80);
+      document.getElementById('modalTier').textContent = `${TIERS[tierOf(z)].name} banner, ${zentsText(z)} earned`;
+      document.getElementById('profileProgress').innerHTML = progressDrop('profile');
       document.getElementById('modalUsernamePreview').textContent = p.name;
-      document.getElementById('statGames').textContent = p.gamesPlayed || 0;
-      document.getElementById('statScore').textContent = formatNum(p.totalScore || 0);
-      const maxStreak = Math.max(getStreak('zentii'), getStreak('pir'), getStreak('top10'));
-      document.getElementById('statStreak').textContent = maxStreak;
-
       document.getElementById('avatarColorSwatches').innerHTML = AVATAR_COLORS.map(c => `
         <button type="button" onclick="selectAvatarColor('${c}')" class="h-8 w-8 rounded-xl border-2 ${c === p.color ? 'border-slate-900 dark:border-white scale-110' : 'border-transparent'}" style="background:${c}"></button>
       `).join('');
 
       document.getElementById('accountModal').classList.remove('hidden');
       document.getElementById('accountModal').classList.add('flex');
+      if (fresh) box.lastElementChild.scrollTop = 0;
     }
 
     function closeAccountModal() {
@@ -2669,8 +2879,10 @@
     }
 
     function selectAvatarColor(c) {
+      const typed = document.getElementById('accountNameInput').value;
       appState.profile.color = c;
       openAccountModal();
+      document.getElementById('accountNameInput').value = typed;
     }
 
     function saveAccountProfile() {
@@ -2886,6 +3098,7 @@
       document.getElementById('dailyResultModal').classList.remove('flex');
       renderDailyView();
       showView('view-daily');
+      showTierUp();
     }
 
     function copyDailyShareCard() {
@@ -3356,6 +3569,7 @@
       `;
       document.getElementById('changeCatBtn').classList.toggle('hidden', match.players.length > 1);
       showView('view-victory');
+      setTimeout(() => { if (!document.getElementById('view-victory').classList.contains('hidden')) showTierUp(); }, 700);
     }
 
     function playAgain() {
@@ -3394,7 +3608,7 @@ const $ = id => document.getElementById(id);
 const send = msg => room.ch.send({ type: 'broadcast', event: 'm', payload: msg });
 const people = () => room ? Object.entries(room.ch.presenceState()).map(([id, m]) => ({
   id, name: String(m[0].name || 'Player').slice(0, 18), host: !!m[0].host,
-  color: AVATAR_COLORS.includes(m[0].color) ? m[0].color : AVATAR_COLORS[0], avatar: SHOP_ITEMS.find(x => x.id === m[0].avatar),
+  color: AVATAR_COLORS.includes(m[0].color) ? m[0].color : AVATAR_COLORS[0], avatar: String(m[0].avatar || ''), earned: num(m[0].earned),
   user: safeUser(String(m[0].user || ''))
 })) : [];
 
@@ -3508,7 +3722,7 @@ function enterRoom(code, host) {
   ch.subscribe(async status => {
     if (room !== me) return;
     if (status === 'SUBSCRIBED') {
-      await ch.track({ name: roomName(), host, user: user ? user.name : null, color: appState.profile.color, avatar: appState.owned.includes(appState.profile.avatar) ? appState.profile.avatar : null });
+      await ch.track({ name: roomName(), host, user: user ? user.name : null, color: appState.profile.color, avatar: myAvatar()?.id || null, earned: lifetimeZents() });
       if (host) openLobby();
       else setTimeout(() => { if (room === me && !me.sawHost) { showToast('No room with that code'); leaveRoom(); } }, 4000);
     } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') showToast('Connection problem. Please try again.');
@@ -3525,7 +3739,7 @@ function openLobby() {
 }
 function renderPlayers() {
   if (!room) return;
-  $('lobbyPlayersList').innerHTML = people().map(p => `<div class="z-card-muted flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold z-text-primary"><span class="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-lg text-white" style="background:${p.color}">${p.avatar ? p.avatar.svg : escapeHtml(p.name.charAt(0).toUpperCase())}</span><span class="truncate">${escapeHtml(p.name)}</span><span class="ml-auto text-xs z-text-muted">${[p.host && 'Host', p.id === myId && 'You'].filter(Boolean).join(', ')}</span>${lobbyAdd(p)}</div>`).join('') + (room.host ? '' : '<p class="pt-2 text-center text-sm z-text-muted">Waiting for the host to start...</p>');
+  $('lobbyPlayersList').innerHTML = people().map(p => `<div class="z-card-muted flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-bold z-text-primary">${friendFace(p, 40)}<span class="truncate">${escapeHtml(p.name)}</span><span class="ml-auto text-xs z-text-muted">${[p.host && 'Host', p.id === myId && 'You'].filter(Boolean).join(', ')}</span>${lobbyAdd(p)}</div>`).join('') + (room.host ? '' : '<p class="pt-2 text-center text-sm z-text-muted">Waiting for the host to start...</p>');
 }
 
 /* Host runs the game */
@@ -3632,9 +3846,11 @@ function onMessage(m) {
   const card = html => $('gameBody').innerHTML = `<div class="z-card space-y-4 rounded-3xl p-6 sm:p-8 z-text-primary">${html}</div>`;
   const hostBtn = (label, fn) => room.host ? `<button onclick="${fn}" class="w-full rounded-xl bg-indigo-600 py-3.5 text-sm font-extrabold text-white">${label}</button>` : '<p class="text-center text-xs z-text-muted">Waiting for the host...</p>';
   const list = rows => rows.map(x => `<div class="z-card-muted flex justify-between gap-3 rounded-xl px-4 py-3 text-sm font-bold"><span>${escapeHtml(x.name)}${x.v === undefined ? '' : `: ${isQuick(m.type) ? quickText(m.type, m.idx, x.v) : x.v ? formatNum(Number(x.v), m.type === 'pir') : 'no answer'}`}</span><span class="font-mono-num text-emerald-500">${Number(x.pts)}</span></div>`).join('');
+  if (m.t !== 'turn') room.over = m.t === 'end';
+  if (!room.over && $('tierUp')) closeAppModal(); // never cover a new question
   if (m.t === 'result') countOnlineRound(m);
   if (m.t === 'round' || m.t === 'top10') if (m.r === 0) { room.countedRound = null; room.countedScore = 0; }
-  if (m.t === 'end') { countOnlineMatch(m); earnZent(); }
+  if (m.t === 'end') { countOnlineMatch(m); earnZent(); const r = room; setTimeout(() => { if (room === r && r.over) showTierUp(); }, 700); }
   if (m.t === 'end') {
     room.again = room.host ? new Set() : null;
     const best = m.table[0], tie = m.table.filter(x => x.pts === best.pts).length > 1;
@@ -3686,7 +3902,7 @@ function lockIn(r, timedOut) {
    progress made on two devices is added together instead of overwritten.
    ===================================================================== */
 let user = null, stateReady = false;
-const EMPTY_SAVE = { profile: { name: 'Guest', color: '#4F46E5', avatar: null, gamesPlayed: 0, totalScore: 0 }, zents: 0, showName: false, owned: [], completed: {}, stats: { n: {}, best: {}, vs: {} }, playerId: null };
+const EMPTY_SAVE = { profile: { name: 'Guest', color: '#4F46E5', avatar: null, gamesPlayed: 0, totalScore: 0 }, zents: 0, earned: 0, showName: false, owned: [], completed: {}, stats: { n: {}, best: {}, vs: {} }, playerId: null };
 const stable = v => Array.isArray(v) ? `[${v.map(stable)}]` : v && typeof v === 'object' ? `{${Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + stable(v[k]))}}` : JSON.stringify(v ?? null);
 const copyOf = v => JSON.parse(JSON.stringify(v));
 
@@ -3696,7 +3912,7 @@ function takeSave() {
   for (const [k, r] of Object.entries(s.daily.completed)) completed[k] = k.slice(0, 10) < cutoff ? { score: r.score, sent: true } : r;
   return copyOf({
     profile: { name: p.name, color: p.color, avatar: p.avatar || null, gamesPlayed: p.gamesPlayed || 0, totalScore: p.totalScore || 0 },
-    zents: s.zents || 0, showName: !!s.showName, owned: s.owned, completed, stats: myCounts(), playerId: s.playerId
+    zents: s.zents || 0, earned: lifetimeZents(), showName: !!s.showName, owned: s.owned, completed, stats: myCounts(), playerId: s.playerId
   });
 }
 function putSave(save) {
@@ -3715,11 +3931,16 @@ function mergeSaves(base, mine, cloud, firstTime) {
   const P = cloud.profile, M = mine.profile, B = base.profile;
   const completed = { ...mine.completed };
   for (const [k, r] of Object.entries(cloud.completed)) completed[k] = { ...(mine.completed[k] || {}), ...r, sent: !!(r.sent || mine.completed[k]?.sent) };
+  const owned = [...new Set([...cloud.owned, ...mine.owned])];
+  // Bought on two devices before they synced: it's only one avatar, so give one payment back
+  const twice = spentZents({ owned: cloud.owned.filter(id => mine.owned.includes(id) && !base.owned.includes(id)) });
+  // Can dip below 0 if two devices spent the same Zents. Kept as is, so lifetime Zents stay right.
+  const zents = (Number(cloud.zents) || 0) + (Number(mine.zents) || 0) - (Number(base.zents) || 0) + twice;
   return copyOf({
     profile: { name: pick(P.name, M.name, B.name), color: pick(P.color, M.color, B.color), avatar: pick(P.avatar, M.avatar, B.avatar) || null,
       gamesPlayed: add(P.gamesPlayed, M.gamesPlayed, B.gamesPlayed), totalScore: add(P.totalScore, M.totalScore, B.totalScore) },
-    zents: add(cloud.zents, mine.zents, base.zents), showName: pick(cloud.showName, mine.showName, base.showName),
-    owned: [...new Set([...cloud.owned, ...mine.owned])],
+    zents, earned: lifetimeZents({ zents, owned }), showName: pick(cloud.showName, mine.showName, base.showName),
+    owned,
     completed, stats, playerId: cloud.playerId || mine.playerId
   });
 }
@@ -3833,7 +4054,7 @@ async function submitAccount(form, fn) {
 }
 function openSignUp() {
   closeAccountModal();
-  openAppModal(modalHead('Create an account') + `<p class="mb-4 text-sm z-text-secondary">Keep your Zents, streaks and avatars on every device, and add friends. Everything you've earned so far comes with you. No email needed.</p>`
+  openAppModal(modalHead('Create an account') + `<p class="mb-4 text-sm z-text-secondary">Keep your Zents, streaks and avatars on every device, and add friends. Everything you've earned so far comes with you. No email needed.</p><div class="mb-4">${progressDrop('signup')}</div>`
     + formHtml('doSignUp', userField + field('Password', 'password', 'type="password" autocomplete="new-password" minlength="8" maxlength="72"', "At least 8 characters. Don't reuse one from another site."), 'Create account')
     + `<p class="mt-4 text-center text-sm z-text-secondary">Already have one? ${link('Sign in', 'openSignIn()')}</p>`);
 }
@@ -3962,10 +4183,8 @@ function resetFriends() {
 document.addEventListener('visibilitychange', () => { if (user && !document.hidden) loadFriends(); });
 
 const friendColor = f => AVATAR_COLORS.includes(f.color) ? f.color : AVATAR_COLORS[0];
-const friendFace = (f, size = 'h-10 w-10') => {
-  const item = SHOP_ITEMS.find(x => x.id === f.avatar);
-  return `<span class="relative shrink-0"><span class="flex ${size} items-center justify-center overflow-hidden rounded-xl text-base font-extrabold text-white" style="background:${friendColor(f)}">${item ? item.svg : escapeHtml(String(f.name).charAt(0).toUpperCase())}</span>${f.online ? '<span class="absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 bg-emerald-500" style="border-color:var(--bg-surface)"></span>' : ''}</span>`;
-};
+const friendFace = (f, px = 44) => framed(SHOP_ITEMS.find(x => x.id === f.avatar)?.svg || escapeHtml(String(f.name).charAt(0).toUpperCase()), friendColor(f), tierOf(num(f.earned)), px,
+  f.online ? '<span class="absolute -bottom-1 -right-1 h-3.5 w-3.5 rounded-full border-2 bg-emerald-500" style="border-color:var(--bg-surface)"></span>' : '');
 const byUser = u => [...social.friends, ...social.incoming, ...social.outgoing].find(f => f.username === u);
 const smallBtn = (text, fn, tone = 'z-card z-text-primary') => `<button onclick="${fn}" class="shrink-0 rounded-lg px-3 py-2 text-xs font-bold ${tone}">${text}</button>`;
 const GREEN = 'bg-emerald-600 text-white hover:bg-emerald-700';
@@ -4045,7 +4264,7 @@ function openFriend(u) {
   if (!f) return;
   const isFriend = social.friends.includes(f), asked = social.incoming.includes(f);
   const stat = (v, t) => `<div class="z-card-muted rounded-2xl p-3 text-center"><div class="font-mono-num text-xl font-extrabold z-text-primary">${v}</div><div class="text-xs font-bold z-text-muted">${t}</div></div>`;
-  openAppModal(modalHead(escapeHtml(f.name)) + `<div class="flex items-center gap-4">${friendFace(f, 'h-16 w-16')}<div><div class="text-sm font-bold z-text-primary">@${escapeHtml(f.username)}</div><div class="text-sm ${f.online ? 'font-bold text-emerald-600 dark:text-emerald-400' : 'z-text-muted'}">${isFriend ? f.online ? 'Online now' : 'Not online' : asked ? 'Wants to be friends' : 'Request sent'}</div></div></div>
+  openAppModal(modalHead(escapeHtml(f.name)) + `<div class="flex items-center gap-4">${friendFace(f, 72)}<div><div class="text-sm font-bold z-text-primary">@${escapeHtml(f.username)}</div><div class="text-sm ${f.online ? 'font-bold text-emerald-600 dark:text-emerald-400' : 'z-text-muted'}">${isFriend ? f.online ? 'Online now' : 'Not online' : asked ? 'Wants to be friends' : 'Request sent'}</div>${isFriend ? `<div class="text-sm z-text-secondary">${TIERS[tierOf(num(f.earned))].name} banner, ${zentsText(num(f.earned))} earned</div>` : ''}</div></div>
     ${isFriend ? `<div class="mt-4 grid grid-cols-3 gap-2">${stat(`🔥 ${Number(f.streak)}`, 'Day streak')}${stat(formatNum(Number(f.games)), 'Games')}${stat(formatNum(Number(f.points)), 'Points')}</div><button onclick="closeAppModal();inviteToRoom('${safeUser(u)}')" class="mt-4 w-full rounded-xl py-3 text-sm font-extrabold ${GREEN}">Invite to a game</button><button onclick="closeAppModal();closeFriendsDrawer();openStats('${safeUser(u)}')" class="mt-2 w-full rounded-xl bg-indigo-600 py-3 text-sm font-extrabold text-white hover:bg-indigo-700">See all stats</button>` : asked ? `<button onclick="closeAppModal();acceptFriend('${safeUser(u)}')" class="mt-4 w-full rounded-xl py-3 text-sm font-extrabold ${GREEN}">Accept request</button>` : ''}
     <div class="mt-2 grid grid-cols-2 gap-2"><button onclick="closeAppModal();dropFriend('${safeUser(u)}', '${isFriend ? 'Friend removed.' : ''}')" class="z-card-muted rounded-xl py-3 text-sm font-bold z-text-primary">${isFriend ? 'Remove friend' : asked ? 'Decline' : 'Cancel request'}</button><button onclick="confirmBlock('${safeUser(u)}')" class="z-card-muted rounded-xl py-3 text-sm font-bold text-rose-600 dark:text-rose-400">Block</button></div>`);
 }
@@ -4218,8 +4437,8 @@ function paintStats() {
   if ($('view-stats').classList.contains('hidden')) return;
   const f = statsWho ? social.friends.find(x => x.username === statsWho) : null;
   const chip = (u, name, face) => `<button onclick="openStats('${u}')" aria-pressed="${u === statsWho}" class="flex shrink-0 items-center gap-2 rounded-xl border py-1.5 pl-1.5 pr-3.5 text-sm font-bold ${u === statsWho ? 'border-indigo-600 bg-indigo-600 text-white' : 'z-card z-text-primary hover:border-indigo-400'}">${face}<span class="max-w-[9rem] truncate">${name}</span></button>`;
-  const meFace = { name: appState.profile.name, color: appState.profile.color, avatar: appState.owned.includes(appState.profile.avatar) ? appState.profile.avatar : null };
-  $('statsPeople').innerHTML = chip('', 'You', friendFace(meFace, 'h-8 w-8')) + [...social.friends].sort((a, b) => a.name.localeCompare(b.name)).map(x => chip(safeUser(x.username), escapeHtml(x.name), friendFace({ ...x, online: false }, 'h-8 w-8'))).join('')
+  const meFace = { name: appState.profile.name, color: appState.profile.color, avatar: myAvatar()?.id || null, earned: lifetimeZents() };
+  $('statsPeople').innerHTML = chip('', 'You', friendFace(meFace, 34)) + [...social.friends].sort((a, b) => a.name.localeCompare(b.name)).map(x => chip(safeUser(x.username), escapeHtml(x.name), friendFace({ ...x, online: false }, 34))).join('')
     + `<button onclick="openFriendsDrawer()" class="shrink-0 rounded-xl border border-dashed px-4 py-2.5 text-sm font-bold text-indigo-600 hover:bg-indigo-500/5 dark:text-indigo-400" style="border-color:var(--border-strong)">Add friends</button>`;
   const say = (t, again) => $('statsBody').innerHTML = `<div class="z-card rounded-3xl p-8 text-center text-sm z-text-secondary">${t}${again ? '<br><button onclick="openStats(statsWho)" class="mt-3 font-bold text-indigo-600 hover:underline dark:text-indigo-400">Try again</button>' : ''}</div>`;
   if (statsWho && !statsData) return say('Loading stats...');
@@ -4237,7 +4456,8 @@ function paintStats() {
   const h = statsWho ? myCounts().vs[statsWho] || {} : null;
 
   $('statsBody').innerHTML = `
-    ${statsWho ? `<div class="z-card flex flex-wrap items-center gap-4 rounded-3xl p-5 sm:p-7">${friendFace(f || { name: statsWho }, 'h-14 w-14')}<div class="min-w-0 flex-1"><h2 class="truncate text-xl font-black z-text-primary sm:text-2xl">You vs ${name}</h2><p class="text-sm z-text-secondary">${num(h.w) + num(h.l) + num(h.t) ? `Online, you finished ahead <strong class="z-text-primary">${plural(h.w, 'time')}</strong> and behind <strong class="z-text-primary">${plural(h.l, 'time')}</strong>${num(h.t) ? `, with ${plural(h.t, 'tie')}` : ''}.` : 'Play an online match together to start your record.'}</p></div><button onclick="inviteToRoom('${statsWho}')" class="w-full rounded-xl px-5 py-3 text-sm font-extrabold sm:w-auto ${GREEN}">Invite to a game</button></div>` : ''}
+    ${statsWho ? '' : `<div class="z-card flex items-center gap-5 rounded-3xl p-5 sm:p-7"><span class="${tierOf(lifetimeZents()) > 4 ? 'pt-5' : ''}">${friendFace(meFace, 72)}</span><div class="min-w-0 flex-1"><h2 class="text-xl font-black z-text-primary">${TIERS[tierOf(lifetimeZents())].name} banner</h2><div class="mt-2">${tierProgress()}</div></div></div>`}
+    ${statsWho ? `<div class="z-card flex flex-wrap items-center gap-4 rounded-3xl p-5 sm:p-7">${friendFace(f || { name: statsWho }, 64)}<div class="min-w-0 flex-1"><h2 class="truncate text-xl font-black z-text-primary sm:text-2xl">You vs ${name}</h2><p class="text-sm z-text-secondary">${num(h.w) + num(h.l) + num(h.t) ? `Online, you finished ahead <strong class="z-text-primary">${plural(h.w, 'time')}</strong> and behind <strong class="z-text-primary">${plural(h.l, 'time')}</strong>${num(h.t) ? `, with ${plural(h.t, 'tie')}` : ''}.` : 'Play an online match together to start your record.'}</p></div><button onclick="inviteToRoom('${statsWho}')" class="w-full rounded-xl px-5 py-3 text-sm font-extrabold sm:w-auto ${GREEN}">Invite to a game</button></div>` : ''}
     <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
       ${tile('Online win rate', x => pct(x.n.on_w, x.n.on_p), x => record(x.n, 'on'))}
       ${tile('Win rate vs bots', x => pct(x.n.bot_w, x.n.bot_p), x => record(x.n, 'bot'))}
@@ -4281,7 +4501,7 @@ async function loadFriendsBoard(call, day, note) {
     const played = num(r.done) > 0, u = safeUser(r.username);
     if (played) rank++;
     const parts = DAILY_CATEGORIES.map(c => `${MODES[c.key].icon} ${r.scores[c.key] === undefined ? '–' : num(r.scores[c.key])}`).join('<span class="inline-block w-3"></span>');
-    return `<button onclick="openStats('${r.you ? '' : u}')" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm sm:px-4 ${r.you ? 'bg-indigo-600 text-white' : 'z-card-muted z-text-primary'}"><span class="font-mono-num w-6 shrink-0 text-center font-extrabold">${played ? rank : '–'}</span>${friendFace(r, 'h-9 w-9')}<span class="min-w-0 flex-1"><span class="block truncate font-bold">${escapeHtml(r.name)}${r.you ? ' (you)' : ''}</span><span class="block text-xs opacity-75">${played ? parts : r.you ? "You haven't played today" : "Hasn't played today"}</span></span><span class="font-mono-num font-extrabold">${played ? num(r.total).toLocaleString() : ''}</span></button>`;
+    return `<button onclick="openStats('${r.you ? '' : u}')" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm sm:px-4 ${r.you ? 'bg-indigo-600 text-white' : 'z-card-muted z-text-primary'}"><span class="font-mono-num w-6 shrink-0 text-center font-extrabold">${played ? rank : '–'}</span>${friendFace(r.you ? { ...r, earned: lifetimeZents() } : r, 38)}<span class="min-w-0 flex-1"><span class="block truncate font-bold">${escapeHtml(r.name)}${r.you ? ' (you)' : ''}</span><span class="block text-xs opacity-75">${played ? parts : r.you ? "You haven't played today" : "Hasn't played today"}</span></span><span class="font-mono-num font-extrabold">${played ? num(r.total).toLocaleString() : ''}</span></button>`;
   }).join('') + (rows.length < 2 ? '<div class="z-card-muted rounded-xl p-5 text-center text-sm z-text-secondary">Add friends to see their scores here.<br><button onclick="openFriendsDrawer()" class="mt-2 font-bold text-indigo-600 hover:underline dark:text-indigo-400">Add friends</button></div>' : '');
 }
 // The friend being viewed was removed, or you signed out
