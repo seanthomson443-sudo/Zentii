@@ -202,17 +202,6 @@
         </div>
       </button>
 
-      <!-- Desktop Navigation Tabs -->
-      <nav aria-label="Main navigation" class="hidden items-center gap-1 rounded-2xl p-1 lg:flex" style="background: var(--bg-surface-muted); border: 1px solid var(--border);">
-        <button data-tab="hub" onclick="switchTab('hub')" class="nav-tab active rounded-xl px-3.5 py-2 text-xs font-bold">Hub</button>
-        <button data-tab="zentii" onclick="switchTab('zentii')" class="nav-tab rounded-xl px-3.5 py-2 text-xs font-bold">Zentii Arena</button>
-        <button data-tab="pir" onclick="switchTab('pir')" class="nav-tab rounded-xl px-3.5 py-2 text-xs font-bold">How Expensive?</button>
-        <button data-tab="top10" onclick="switchTab('top10')" class="nav-tab rounded-xl px-3.5 py-2 text-xs font-bold">Blind Top 10</button>
-        <button data-tab="daily" onclick="switchTab('daily')" class="nav-tab rounded-xl px-3.5 py-2 text-xs font-bold">Daily</button>
-        <button data-tab="shop" onclick="switchTab('shop')" class="nav-tab rounded-xl px-3.5 py-2 text-xs font-bold">Shop</button>
-        <button data-tab="stats" onclick="switchTab('stats')" class="nav-tab rounded-xl px-3.5 py-2 text-xs font-bold">Stats</button>
-      </nav>
-
       <!-- Right Utility Controls -->
       <div class="flex items-center gap-1.5 sm:gap-2">
         <button id="themeToggleBtn" onclick="toggleTheme()" title="Toggle Light/Dark Mode" class="z-card flex h-9 w-9 items-center justify-center rounded-xl hover:border-indigo-400">
@@ -253,15 +242,20 @@
       </div>
     </div>
 
-    <!-- Mobile Navigation Tabs -->
-    <div class="flex gap-1 overflow-x-auto border-t px-3 py-2 lg:hidden" style="border-color: var(--border);">
-      <button data-tab="hub" onclick="switchTab('hub')" class="nav-tab active shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold">Hub</button>
-      <button data-tab="zentii" onclick="switchTab('zentii')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold">Zentii Arena</button>
-      <button data-tab="pir" onclick="switchTab('pir')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold">How Expensive?</button>
-      <button data-tab="top10" onclick="switchTab('top10')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold">Blind Top 10</button>
-      <button data-tab="daily" onclick="switchTab('daily')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold">Daily</button>
-      <button data-tab="shop" onclick="switchTab('shop')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold">Shop</button>
-      <button data-tab="stats" onclick="switchTab('stats')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold">Stats</button>
+    <!-- Navigation Tabs -->
+    <div class="border-t" style="border-color: var(--border);">
+      <nav id="tabRow" aria-label="Main navigation" class="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 py-2 lg:justify-between lg:px-4">
+        <button data-tab="hub" onclick="switchTab('hub')" class="nav-tab active shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">Hub</button>
+        <button data-tab="zentii" onclick="switchTab('zentii')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">Zentii Arena</button>
+        <button data-tab="pir" onclick="switchTab('pir')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">How Expensive?</button>
+        <button data-tab="top10" onclick="switchTab('top10')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">Blind Top 10</button>
+        <button data-tab="hl" onclick="switchTab('hl')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">Higher or Lower</button>
+        <button data-tab="order" onclick="switchTab('order')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">In Order</button>
+        <button data-tab="mix" onclick="switchTab('mix')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">Mix</button>
+        <button data-tab="daily" onclick="switchTab('daily')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">Daily</button>
+        <button data-tab="shop" onclick="switchTab('shop')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">Shop</button>
+        <button data-tab="stats" onclick="switchTab('stats')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">Stats</button>
+      </nav>
     </div>
   </header>
 
@@ -561,6 +555,27 @@
       <div id="shopGrid" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"></div>
     </section>
 
+    <!-- ======================= GAME MODE VIEW (pick a category) ======================= -->
+    <section id="view-mode" class="hidden animate-in space-y-6">
+      <div class="z-card flex flex-col gap-5 rounded-3xl p-6 sm:p-8 md:flex-row md:items-center md:justify-between">
+        <div class="flex items-start gap-4">
+          <span id="modeIcon" class="inline-flex shrink-0 rounded-2xl p-3 text-3xl" aria-hidden="true"></span>
+          <div>
+            <h1 id="modeName" class="text-2xl font-black tracking-tight z-text-primary sm:text-3xl"></h1>
+            <p id="modeHow" class="mt-1 max-w-xl text-sm z-text-secondary"></p>
+          </div>
+        </div>
+        <div class="shrink-0">
+          <div id="modeRoundsLabel" class="mb-1.5 text-xs font-bold z-text-muted">Rounds</div>
+          <div id="modeRounds" role="group" aria-labelledby="modeRoundsLabel" class="flex gap-2"></div>
+        </div>
+      </div>
+      <div>
+        <h2 class="mb-3 text-xl font-extrabold z-text-primary">Pick a category to start</h2>
+        <div id="modeCats" class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"></div>
+      </div>
+    </section>
+
     <!-- ======================= ACTIVE GAME VIEW ======================= -->
     <section id="view-game" class="hidden animate-in space-y-5">
       <div class="z-card flex flex-wrap items-center justify-between gap-3 rounded-2xl px-4 py-3">
@@ -585,6 +600,7 @@
         <div id="awardsGrid" class="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4"></div>
         <div class="mt-8 flex flex-wrap justify-center gap-3">
           <button onclick="playAgain()" class="rounded-xl bg-indigo-600 px-6 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-500/25 hover:bg-indigo-700">Play Again</button>
+          <button id="changeCatBtn" onclick="switchTab(match.mode)" class="z-card-muted hidden rounded-xl px-6 py-3 text-sm font-bold z-text-primary hover:border-indigo-400">Change category</button>
           <button onclick="switchTab('hub')" class="z-card-muted rounded-xl px-6 py-3 text-sm font-bold z-text-primary hover:border-indigo-400">Back to Hub</button>
         </div>
       </div>
@@ -719,7 +735,7 @@
        QUESTION POOLS
        ===================================================================== */
     const ZENTII_POOL = [
-      { "cat": "screen", q: "How many piano tuners are estimated to work in Chicago?", ans: 225, unit: "tuners", explain: "~2.7M residents, ~1M households; about 1 in 20 own pianos tuned ~1x/yr, divided by ~220 jobs/tuner/yr ≈ 225." },
+      { "cat": "life", q: "How many piano tuners are estimated to work in Chicago?", ans: 225, unit: "tuners", explain: "~2.7M residents, ~1M households; about 1 in 20 own pianos tuned ~1x/yr, divided by ~220 jobs/tuner/yr ≈ 225." },
       { "cat": "life", q: "How many golf balls fit inside a standard U.S. school bus?", ans: 500000, unit: "golf balls", explain: "Interior volume ~1,200 ft³ ≈ 34M cm³; a golf ball occupies ~40.7 cm³ with ~64% random packing ≈ 500,000." },
       { "cat": "science", q: "How many heartbeats does an average human have in an 80-year lifetime?", ans: 2940000000, unit: "beats", explain: "70 bpm × 60 × 24 × 365.25 × 80 ≈ 2.94 billion heartbeats." },
       { "cat": "life", q: "How many seconds are in one calendar year (365 days)?", ans: 31536000, unit: "seconds", explain: "60 × 60 × 24 × 365 = 31,536,000 seconds." },
@@ -2182,7 +2198,7 @@
     }
 
     function showView(id) {
-      ['view-hub', 'view-lobby', 'view-daily', 'view-stats', 'view-shop', 'view-game', 'view-victory'].forEach(v => {
+      ['view-hub', 'view-lobby', 'view-daily', 'view-stats', 'view-shop', 'view-mode', 'view-game', 'view-victory'].forEach(v => {
         document.getElementById(v).classList.toggle('hidden', v !== id);
       });
       if (id !== 'view-game') clearTurnTimer();
@@ -2204,7 +2220,7 @@
       else if (tab === 'shop') { renderShop(); showView('view-shop'); }
       else if (tab === 'stats') openStats();
       else if (tab === 'daily') { renderDailyView(); showView('view-daily'); }
-      else startMatch([mePlayer()], tab, 5, false, null);
+      else openMode(tab);
     }
 
     /* =====================================================================
@@ -2228,6 +2244,33 @@
     };
     const POOLS = { zentii: ZENTII_POOL, pir: PRICE_POOL, top10: TOP10_POOL };
     const isQuick = t => t === 'hl' || t === 'order';
+    const MIX_MODE = { name: 'Mix', icon: '🎲', tint: 'rose', how: 'A bit of everything. Each round is a different game, picked from all five.' };
+    const CAT_ICONS = { all: '🌐', geo: '🗺️', science: '🔬', sports: '🏅', screen: '🎬', games: '🎮', history: '🏛️', life: '🛒' };
+    const TINTS = { indigo: 'bg-indigo-500/10', amber: 'bg-amber-500/10', emerald: 'bg-emerald-500/10', sky: 'bg-sky-500/10', violet: 'bg-violet-500/10', rose: 'bg-rose-500/10' };
+    let modeRounds = 5;
+
+    // The page behind each game's tab: choose rounds, then tap a category to play solo
+    function openMode(mode) {
+      const m = MODES[mode] || MIX_MODE, icon = document.getElementById('modeIcon');
+      icon.textContent = m.icon;
+      icon.className = `inline-flex shrink-0 rounded-2xl p-3 text-3xl ${TINTS[m.tint]}`;
+      document.getElementById('modeName').textContent = m.name;
+      document.getElementById('modeHow').textContent = m.how;
+      const pools = mode === 'mix' ? Object.values(POOLS) : [POOLS[mode] || PRICE_POOL];
+      const unit = mode === 'top10' ? 'lists' : mode === 'zentii' || mode === 'mix' ? 'questions' : 'prices';
+      const count = c => pools.reduce((n, p) => n + (c === 'all' ? p.length : p.filter(q => q.cat === c).length), 0);
+      document.getElementById('modeCats').innerHTML = Object.entries(CATEGORIES).map(([c, name]) => `<button data-cat="${c}" onclick="startMode('${mode}','${c}')" class="z-card z-card-hover flex flex-col items-start rounded-2xl p-4 text-left sm:p-5"><span class="mb-2 text-2xl" aria-hidden="true">${CAT_ICONS[c]}</span><span class="text-sm font-extrabold z-text-primary sm:text-base">${escapeHtml(name)}</span><span class="mt-auto pt-1 text-xs z-text-secondary sm:text-sm">${count(c).toLocaleString()} ${unit}</span></button>`).join('');
+      setModeRounds(modeRounds);
+      showView('view-mode');
+    }
+    function setModeRounds(n) {
+      modeRounds = n;
+      document.getElementById('modeRounds').innerHTML = [3, 5, 10].map(r => `<button onclick="setModeRounds(${r})" aria-pressed="${r === n}" class="w-14 rounded-xl border py-2 text-sm font-bold ${r === n ? 'border-indigo-600 bg-indigo-600 text-white' : 'z-card-muted z-text-primary hover:border-indigo-400'}">${r}</button>`).join('');
+    }
+    function startMode(mode, cat = 'all') {
+      setActiveTabUI(mode);
+      startMatch([mePlayer()], mode, modeRounds, false, null, 0, cat);
+    }
     const usedQs = new Set();
 
     // Picks questions for a match. Avoids repeats until a pool runs out, and tops up
@@ -2449,9 +2492,8 @@
       const opts = o => Object.entries(o).map(([k, v]) => `<option value="${k}">${escapeHtml(v.name || v)}</option>`).join('');
       document.querySelectorAll('.mode-select').forEach(s => s.innerHTML = '<option value="mix">Mix all modes</option>' + opts(MODES));
       document.querySelectorAll('.cat-select').forEach(s => s.innerHTML = opts(CATEGORIES));
-      const tints = { indigo: 'bg-indigo-500/10', amber: 'bg-amber-500/10', emerald: 'bg-emerald-500/10', sky: 'bg-sky-500/10', violet: 'bg-violet-500/10', rose: 'bg-rose-500/10' };
       const cards = [...Object.entries(MODES), ['daily', { name: 'Daily Challenges', icon: '🔥', tint: 'rose', blurb: 'Three new questions every day, with streaks and a leaderboard.' }]];
-      document.getElementById('modeCards').innerHTML = cards.map(([k, m]) => `<button onclick="switchTab('${k}')" class="z-card z-card-hover flex flex-col items-start rounded-2xl p-4 text-left sm:p-5"><span class="mb-3 inline-flex rounded-xl p-2.5 text-xl ${tints[m.tint]}" aria-hidden="true">${m.icon}</span><span class="font-extrabold z-text-primary">${m.name}</span><span class="mt-1 text-xs z-text-secondary sm:text-sm">${m.blurb}</span></button>`).join('');
+      document.getElementById('modeCards').innerHTML = cards.map(([k, m]) => `<button onclick="switchTab('${k}')" class="z-card z-card-hover flex flex-col items-start rounded-2xl p-4 text-left sm:p-5"><span class="mb-3 inline-flex rounded-xl p-2.5 text-xl ${TINTS[m.tint]}" aria-hidden="true">${m.icon}</span><span class="font-extrabold z-text-primary">${m.name}</span><span class="mt-1 text-xs z-text-secondary sm:text-sm">${m.blurb}</span></button>`).join('');
     }
 
     /* =====================================================================
@@ -2693,7 +2735,7 @@
       const players = soloMode
         ? [{ id: 1, name: appState.profile.name || 'You', color: appState.profile.color, isBot: false, score: 0, stats: { zentiiExact: 0, pirWins: 0, busts: 0, top10Hits: 0 } }]
         : setupPlayers.map(p => ({ ...p, isBot: false, score: 0, stats: { zentiiExact: 0, pirWins: 0, busts: 0, top10Hits: 0 } }));
-      setActiveTabUI(mode === 'mix' ? 'hub' : mode);
+      setActiveTabUI(mode);
       startMatch(players, mode, hubRounds, false, null, 0, document.getElementById('hubCatSelect').value);
     }
 
@@ -2917,7 +2959,7 @@
       const b = document.getElementById('gameModeBadge');
       b.textContent = map[r.type].label;
       b.className = `rounded-lg px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider ${map[r.type].cls}`;
-      document.getElementById('gameRoundBadge').textContent = match.isDaily ? `Day #${getDayNumber()}` : `Round ${match.roundIdx + 1} / ${match.rounds.length}`;
+      document.getElementById('gameRoundBadge').textContent = match.isDaily ? `Day #${getDayNumber()}` : `Round ${match.roundIdx + 1} / ${match.rounds.length}${match.cat !== 'all' ? ' • ' + CATEGORIES[match.cat] : ''}`;
       document.getElementById('gameScoreStrip').innerHTML = match.players.map(p => `
         <div class="z-card-muted flex items-center gap-1.5 rounded-full px-3 py-1 text-xs">
           <span class="h-2 w-2 rounded-full" style="background:${p.color}"></span>
@@ -3312,6 +3354,7 @@
         <div class="z-card-muted rounded-xl p-3 text-left"><div class="text-[10px] font-bold uppercase text-rose-500">💥 Biggest Bust</div><div class="text-sm font-extrabold z-text-primary">${bB.stats.busts ? escapeHtml(bB.name) : '—'}</div></div>
         <div class="z-card-muted rounded-xl p-3 text-left"><div class="text-[10px] font-bold uppercase text-emerald-500">🔟 Top 10 Savant</div><div class="text-sm font-extrabold z-text-primary">${bT.stats.top10Hits ? escapeHtml(bT.name) : '—'}</div></div>
       `;
+      document.getElementById('changeCatBtn').classList.toggle('hidden', match.players.length > 1);
       showView('view-victory');
     }
 
@@ -3373,7 +3416,7 @@ function leaveRoom() {
   sb.removeChannel(room.ch); room = null; match = null; quickDone = null;
   $('reactBar').classList.add('hidden'); $('reactBar').classList.remove('flex');
 }
-function exitMatch() { if (room) leaveRoom(); clearTurnTimer(); if (match && match.isDaily) { setActiveTabUI('daily'); renderDailyView(); showView('view-daily'); } else switchTab('hub'); }
+function exitMatch() { if (room) leaveRoom(); clearTurnTimer(); if (match && match.isDaily) { setActiveTabUI('daily'); renderDailyView(); showView('view-daily'); } else switchTab(match && match.players.length === 1 ? match.mode : 'hub'); }
 
 /* Invite links */
 const roomLink = () => `${location.origin}${location.pathname}?room=${room.code}`;
