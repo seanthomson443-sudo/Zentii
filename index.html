@@ -2274,11 +2274,11 @@
     const POOL_VERSION = [ZENTII_POOL, PRICE_POOL, TOP10_POOL].map(x => x.length).join('.');
 
     const MODES = {
-      zentii: { name: 'Zentii Arena', icon: '🧮', tint: 'indigo', blurb: `${ZENTII_POOL.length} number questions. The closer your estimate, the more you score.`,
+      zentii: { name: 'Zentii Arena', icon: '🧮', tint: 'indigo', blurb: `${ZENTII_POOL.length.toLocaleString("en-US")} number questions. The closer your estimate, the more you score.`,
         how: 'Everyone estimates the same number. Closer guesses score more, up to 1,000 points. You can type 500k, 2 million or 1.5B.' },
-      pir: { name: 'How Expensive?', icon: '🏷️', tint: 'amber', blurb: `${PRICE_POOL.length} real prices. Get as close as you can without going over.`,
+      pir: { name: 'How Expensive?', icon: '🏷️', tint: 'amber', blurb: `${PRICE_POOL.length.toLocaleString("en-US")} real prices. Get as close as you can without going over.`,
         how: 'Guess the price without going over. With others, the closest guess wins 500 points, plus 250 if it is within 5%. On your own, you score up to 750 for how close you get. Go over and you get nothing.' },
-      top10: { name: 'Blind Top 10', icon: '🔟', tint: 'emerald', blurb: `${TOP10_POOL.length} lists. Name what's on the board before you run out of chances.`,
+      top10: { name: 'Blind Top 10', icon: '🔟', tint: 'emerald', blurb: `${TOP10_POOL.length.toLocaleString("en-US")} lists. Name what's on the board before you run out of chances.`,
         how: 'Name anything on the hidden list for 100 points each. On your own you get three misses. With others you take turns, and one miss knocks you out of the round.' },
       hl: { name: 'Higher or Lower', icon: '↕️', tint: 'sky', blurb: 'Two things, one price. Does the other one cost more or less?',
         how: 'You see one price. Decide whether the second item costs more or less. A right answer is worth 500 points.' },
@@ -2306,7 +2306,7 @@
     // A choice of questions is one string: "all", "sports", or "sports|nba|1" (category, topic, era)
     const secondOptions = c => { const f = FILTERS[c]; return !f || !f.second ? {} : f.kinds || Object.fromEntries(f.eras.map((x, i) => [i, x[0]])); };
     function fits(q, sel) {
-      if (sel === 'all') return true;
+      if (sel === 'all') return !q.n;
       const [c, s, e] = sel.split('|');
       if (q.cat !== c || s && q.s !== s) return false;
       if (!e) return true;
@@ -2360,7 +2360,7 @@
       paintModeFilter();
       document.getElementById('modeCatsTitle').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
-    function setModeFilter(k, v) { modeFilter[k] = v; paintModeFilter(); }
+    function setModeFilter(k, v) { modeFilter[k] = v; paintModeFilter(); document.querySelector(`#mf-${k} + div [aria-pressed="true"]`)?.focus({ preventScroll: true }); }
     const selOf = f => [f.cat, f.s, f.e].join('|').replace(/\|+$/, '');
     function paintModeFilter() {
       const f = modeFilter, F = FILTERS[f.cat], n = countFor(f.mode, selOf(f));
@@ -2441,7 +2441,7 @@
       const key = i => `${type}:${i}`, pool = POOLS[type];
       const free = pool.map((_, i) => i).filter(i => !inMatch.has(key(i)));
       const sel = widen(cat).find(c => free.some(i => fits(pool[i], c))) || 'all';
-      const from = free.filter(i => fits(pool[i], sel) && !(sel === 'all' && pool[i].n));
+      const from = free.filter(i => fits(pool[i], sel));
       let fresh = from.filter(i => !usedQs.has(key(i)));
       if (!fresh.length) { from.forEach(i => usedQs.delete(key(i))); fresh = from; }
       const pick = drawFrom(pool, fresh, sel);
