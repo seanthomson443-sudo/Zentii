@@ -210,6 +210,7 @@
         <button data-tab="top10" onclick="switchTab('top10')" class="nav-tab rounded-xl px-3.5 py-2 text-xs font-bold">Blind Top 10</button>
         <button data-tab="daily" onclick="switchTab('daily')" class="nav-tab rounded-xl px-3.5 py-2 text-xs font-bold">Daily</button>
         <button data-tab="shop" onclick="switchTab('shop')" class="nav-tab rounded-xl px-3.5 py-2 text-xs font-bold">Shop</button>
+        <button data-tab="stats" onclick="switchTab('stats')" class="nav-tab rounded-xl px-3.5 py-2 text-xs font-bold">Stats</button>
       </nav>
 
       <!-- Right Utility Controls -->
@@ -260,6 +261,7 @@
       <button data-tab="top10" onclick="switchTab('top10')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold">Blind Top 10</button>
       <button data-tab="daily" onclick="switchTab('daily')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold">Daily</button>
       <button data-tab="shop" onclick="switchTab('shop')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold">Shop</button>
+      <button data-tab="stats" onclick="switchTab('stats')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold">Stats</button>
     </div>
   </header>
 
@@ -523,13 +525,24 @@
             <h2 class="text-xl font-extrabold z-text-primary">Today's leaderboard</h2>
             <p id="boardSummary" class="text-sm z-text-secondary">Your best total across all three challenges.</p>
           </div>
-          <label class="flex cursor-pointer items-center gap-2.5 text-sm z-text-primary">
+          <div class="z-card-muted flex rounded-xl p-1" role="group" aria-label="Whose scores to show">
+            <button data-board="all" onclick="setBoardView('all')" class="board-tab">Everyone</button>
+            <button data-board="friends" onclick="setBoardView('friends')" class="board-tab">Friends</button>
+          </div>
+        </div>
+        <div id="boardRows" class="mt-4 space-y-2"></div>
+        <label id="boardName" class="mt-4 flex cursor-pointer items-center gap-2.5 text-sm z-text-primary">
             <input type="checkbox" onchange="setShowName(this.checked)" class="show-name h-5 w-5 accent-indigo-600" />
             <span>Show my name (<span class="my-name font-bold"></span>)</span>
           </label>
-        </div>
-        <div id="boardRows" class="mt-4 space-y-2"></div>
       </div>
+    </section>
+
+    <!-- ======================= STATS VIEW ======================= -->
+    <section id="view-stats" class="hidden animate-in space-y-5">
+      <h1 class="text-2xl font-black tracking-tight z-text-primary sm:text-4xl">Stats</h1>
+      <div id="statsPeople" class="flex gap-2 overflow-x-auto pb-1"></div>
+      <div id="statsBody" class="space-y-5"></div>
     </section>
 
     <!-- ======================= SHOP VIEW ======================= -->
@@ -645,6 +658,7 @@
             <div class="text-[10px] font-bold uppercase z-text-muted">Daily 🔥</div>
           </div>
         </div>
+        <button onclick="closeAccountModal();openStats()" class="w-full text-center text-sm font-bold text-indigo-600 hover:underline dark:text-indigo-400">See all your stats</button>
         <button onclick="saveAccountProfile()" class="w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">Save Profile</button>
       </div>
     </div>
@@ -1850,7 +1864,7 @@
     }
 
     function showView(id) {
-      ['view-hub', 'view-lobby', 'view-daily', 'view-shop', 'view-game', 'view-victory'].forEach(v => {
+      ['view-hub', 'view-lobby', 'view-daily', 'view-stats', 'view-shop', 'view-game', 'view-victory'].forEach(v => {
         document.getElementById(v).classList.toggle('hidden', v !== id);
       });
       if (id !== 'view-game') clearTurnTimer();
@@ -1870,6 +1884,7 @@
       setActiveTabUI(tab);
       if (tab === 'hub') showView('view-hub');
       else if (tab === 'shop') { renderShop(); showView('view-shop'); }
+      else if (tab === 'stats') openStats();
       else if (tab === 'daily') { renderDailyView(); showView('view-daily'); }
       else startMatch([mePlayer()], tab, 5, false, null);
     }
@@ -2016,6 +2031,7 @@
       const me = rows.find(x => !x.player.isBot);
       playTone(me && me.pts ? 720 : 260, 0.12);
       updateMatchHeader();
+      countLocalRound();
       document.getElementById('gameBody').innerHTML = `<div class="z-card animate-in space-y-5 rounded-3xl p-5 sm:p-8">
         ${quickAnswer(r.type, r.idx)}
         <div class="space-y-2">${rows.map(x => `<div class="z-card-muted flex items-center justify-between rounded-xl px-4 py-3 text-sm"><span><span class="font-bold z-text-primary">${escapeHtml(x.player.name)}</span> <span class="z-text-muted">${quickText(r.type, r.idx, x.v)}</span></span><span class="font-mono-num text-lg font-extrabold ${x.pts ? 'text-emerald-500' : 'z-text-muted'}">+${x.pts}</span></div>`).join('')}</div>
@@ -2094,8 +2110,12 @@
     let boardCall = 0;
     async function loadBoard() {
       const call = ++boardCall, day = getTodayKey();
+      paintBoardTabs();
       const late = DAILY_CATEGORIES.filter(c => { const r = appState.daily.completed[`${day}:${c.key}`]; return r && !r.sent; });
       for (const c of late) await submitDaily(day, c.key);
+      if (call !== boardCall) return;
+      paintBoardTabs();
+      if (appState.boardView === 'friends') return loadFriendsBoard(call, day, t => { document.getElementById('boardRows').innerHTML = `<p class="z-card-muted rounded-xl p-5 text-center text-sm z-text-secondary">${t}</p>`; });
       const res = await api('daily_board', { p_day: day, p_player: appState.playerId });
       if (call !== boardCall) return;
       const box = document.getElementById('boardRows'), sum = document.getElementById('boardSummary');
@@ -2674,6 +2694,7 @@
       const span = Math.max(0.6, maxLog - minLog);
       const ansPct = Math.max(2, Math.min(98, ((logAns - minLog) / span) * 100));
       updateMatchHeader();
+      countLocalRound();
 
       if (match.isDaily) {
         const r = results[0];
@@ -2790,6 +2811,7 @@
         return { ...inp, bust, pts, badge };
       });
       updateMatchHeader();
+      countLocalRound();
 
       if (match.isDaily) {
         const r = rows[0];
@@ -2897,6 +2919,7 @@
     function finishTop10() {
       clearTurnTimer();
       match.top10.finished = true;
+      countLocalRound();
       if (match.isDaily) {
         const count = match.top10.found.size;
         const bar = Array.from({ length: 10 }, (_, i) => (match.top10.found.has(i) ? '🟩' : '⬛')).join('');
@@ -2942,6 +2965,7 @@
 
     function showVictoryPodium() {
       clearTurnTimer();
+      countLocalMatch();
       earnZent();
       const sorted = [...match.players].sort((a, b) => b.score - a.score);
       appState.profile.gamesPlayed = (appState.profile.gamesPlayed || 0) + 1;
@@ -3085,11 +3109,12 @@ function enterRoom(code, host) {
   if (!sb) return showToast("Online play can't load right now. Check your connection and refresh.");
   leaveRoom();
   const ch = sb.channel('room:' + code, { config: { presence: { key: myId }, broadcast: { self: true } } });
-  const me = room = { ch, code, host, sawHost: false };
+  const me = room = { ch, code, host, sawHost: false, users: {} };
   ch.on('broadcast', { event: 'm' }, ({ payload }) => { if (room === me) onMessage(payload); });
   ch.on('presence', { event: 'sync' }, () => {
     if (room !== me) return;
     const list = people();
+    list.forEach(p => me.users[p.id] = p.user);
     if (list.some(p => p.host)) me.sawHost = true;
     else if (me.sawHost) { showToast('The host left the room'); return switchTab('hub'); }
     if (!me.host && !me.joined && me.sawHost) {
@@ -3198,7 +3223,7 @@ function reveal() {
   });
   send({ t: 'result', r: g.r, type, idx, rows, table: table(), last: g.r === g.plan.length - 1 });
 }
-const table = () => Object.entries(room.game.scores).map(([id, pts]) => ({ name: room.game.names[id], pts })).sort((a, b) => b.pts - a.pts);
+const table = () => Object.entries(room.game.scores).map(([id, pts]) => ({ id, name: room.game.names[id], pts })).sort((a, b) => b.pts - a.pts);
 
 /* Everyone */
 function onMessage(m) {
@@ -3226,7 +3251,9 @@ function onMessage(m) {
   const card = html => $('gameBody').innerHTML = `<div class="z-card space-y-4 rounded-3xl p-6 sm:p-8 z-text-primary">${html}</div>`;
   const hostBtn = (label, fn) => room.host ? `<button onclick="${fn}" class="w-full rounded-xl bg-indigo-600 py-3.5 text-sm font-extrabold text-white">${label}</button>` : '<p class="text-center text-xs z-text-muted">Waiting for the host...</p>';
   const list = rows => rows.map(x => `<div class="z-card-muted flex justify-between gap-3 rounded-xl px-4 py-3 text-sm font-bold"><span>${escapeHtml(x.name)}${x.v === undefined ? '' : `: ${isQuick(m.type) ? quickText(m.type, m.idx, x.v) : x.v ? formatNum(Number(x.v), m.type === 'pir') : 'no answer'}`}</span><span class="font-mono-num text-emerald-500">${Number(x.pts)}</span></div>`).join('');
-  if (m.t === 'end') earnZent();
+  if (m.t === 'result') countOnlineRound(m);
+  if (m.t === 'round' || m.t === 'top10') if (m.r === 0) { room.countedRound = null; room.countedScore = 0; }
+  if (m.t === 'end') { countOnlineMatch(m); earnZent(); }
   if (m.t === 'end') {
     room.again = room.host ? new Set() : null;
     const best = m.table[0], tie = m.table.filter(x => x.pts === best.pts).length > 1;
@@ -3278,7 +3305,7 @@ function lockIn(r, timedOut) {
    progress made on two devices is added together instead of overwritten.
    ===================================================================== */
 let user = null, stateReady = false;
-const EMPTY_SAVE = { profile: { name: 'Guest', color: '#4F46E5', avatar: null, gamesPlayed: 0, totalScore: 0 }, zents: 0, showName: false, owned: [], completed: {}, playerId: null };
+const EMPTY_SAVE = { profile: { name: 'Guest', color: '#4F46E5', avatar: null, gamesPlayed: 0, totalScore: 0 }, zents: 0, showName: false, owned: [], completed: {}, stats: { n: {}, best: {}, vs: {} }, playerId: null };
 const stable = v => Array.isArray(v) ? `[${v.map(stable)}]` : v && typeof v === 'object' ? `{${Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + stable(v[k]))}}` : JSON.stringify(v ?? null);
 const copyOf = v => JSON.parse(JSON.stringify(v));
 
@@ -3288,7 +3315,7 @@ function takeSave() {
   for (const [k, r] of Object.entries(s.daily.completed)) completed[k] = k.slice(0, 10) < cutoff ? { score: r.score, sent: true } : r;
   return copyOf({
     profile: { name: p.name, color: p.color, avatar: p.avatar || null, gamesPlayed: p.gamesPlayed || 0, totalScore: p.totalScore || 0 },
-    zents: s.zents || 0, showName: !!s.showName, owned: s.owned, completed, playerId: s.playerId
+    zents: s.zents || 0, showName: !!s.showName, owned: s.owned, completed, stats: myCounts(), playerId: s.playerId
   });
 }
 function putSave(save) {
@@ -3296,9 +3323,11 @@ function putSave(save) {
   appState.profile = { ...d.profile };
   appState.zents = d.zents; appState.showName = d.showName; appState.owned = d.owned;
   appState.daily.completed = d.completed;
+  appState.stats = { ...emptyStats(), ...d.stats };
   if (d.playerId) appState.playerId = d.playerId;
 }
 function mergeSaves(base, mine, cloud, firstTime) {
+  const stats = mergeStats(base && base.stats, mine.stats, cloud && cloud.stats);
   base = { ...EMPTY_SAVE, ...base }; cloud = { ...EMPTY_SAVE, ...cloud };
   const add = (c, m, b) => Math.max(0, (Number(c) || 0) + (Number(m) || 0) - (Number(b) || 0));
   const pick = (c, m, b) => firstTime || stable(m) === stable(b) ? c : m;
@@ -3310,7 +3339,7 @@ function mergeSaves(base, mine, cloud, firstTime) {
       gamesPlayed: add(P.gamesPlayed, M.gamesPlayed, B.gamesPlayed), totalScore: add(P.totalScore, M.totalScore, B.totalScore) },
     zents: add(cloud.zents, mine.zents, base.zents), showName: pick(cloud.showName, mine.showName, base.showName),
     owned: [...new Set([...cloud.owned, ...mine.owned])],
-    completed, playerId: cloud.playerId || mine.playerId
+    completed, stats, playerId: cloud.playerId || mine.playerId
   });
 }
 
@@ -3371,6 +3400,7 @@ function refreshAfterSync() {
   syncProfileUI(); renderSetupPlayers(); syncNameChecks();
   if (!$('view-shop').classList.contains('hidden')) renderShop();
   if (!$('view-daily').classList.contains('hidden')) renderDailyView();
+  paintStats();
 }
 function resetProgress() {
   const e = copyOf(EMPTY_SAVE); e.playerId = newPlayerId();
@@ -3542,9 +3572,11 @@ async function loadFriends() {
 }
 function resetFriends() {
   clearTimeout(socialTimer); socialCall++;
+  statsWho = ''; statsData = null; statsCall++;
   social = NO_FRIENDS; socialOk = null; seenRequests = null; seenInvites = new Set(); invitedNow = new Set(); addNote = '';
   paintFriends();
   if (user) loadFriends();
+  if (!$('view-daily').classList.contains('hidden')) loadBoard();
 }
 document.addEventListener('visibilitychange', () => { if (user && !document.hidden) loadFriends(); });
 
@@ -3568,6 +3600,8 @@ function paintFriends() {
   const waiting = social.incoming.length, badge = $('friendCountBadge');
   badge.textContent = waiting; badge.classList.toggle('hidden', !waiting);
   paintInvite();
+  if (statsWho && socialOk && !social.friends.some(f => f.username === statsWho)) openStatsGone();
+  else paintStats();
   const el = $('friendsList');
   $('friendAddForm').classList.toggle('hidden', !user);
   $('friendNote').textContent = addNote; $('friendNote').classList.toggle('hidden', !user || !addNote);
@@ -3631,7 +3665,7 @@ function openFriend(u) {
   const isFriend = social.friends.includes(f), asked = social.incoming.includes(f);
   const stat = (v, t) => `<div class="z-card-muted rounded-2xl p-3 text-center"><div class="font-mono-num text-xl font-extrabold z-text-primary">${v}</div><div class="text-xs font-bold z-text-muted">${t}</div></div>`;
   openAppModal(modalHead(escapeHtml(f.name)) + `<div class="flex items-center gap-4">${friendFace(f, 'h-16 w-16')}<div><div class="text-sm font-bold z-text-primary">@${escapeHtml(f.username)}</div><div class="text-sm ${f.online ? 'font-bold text-emerald-600 dark:text-emerald-400' : 'z-text-muted'}">${isFriend ? f.online ? 'Online now' : 'Not online' : asked ? 'Wants to be friends' : 'Request sent'}</div></div></div>
-    ${isFriend ? `<div class="mt-4 grid grid-cols-3 gap-2">${stat(`🔥 ${Number(f.streak)}`, 'Day streak')}${stat(formatNum(Number(f.games)), 'Games')}${stat(formatNum(Number(f.points)), 'Points')}</div><button onclick="closeAppModal();inviteToRoom('${safeUser(u)}')" class="mt-4 w-full rounded-xl py-3 text-sm font-extrabold ${GREEN}">Invite to a game</button>` : asked ? `<button onclick="closeAppModal();acceptFriend('${safeUser(u)}')" class="mt-4 w-full rounded-xl py-3 text-sm font-extrabold ${GREEN}">Accept request</button>` : ''}
+    ${isFriend ? `<div class="mt-4 grid grid-cols-3 gap-2">${stat(`🔥 ${Number(f.streak)}`, 'Day streak')}${stat(formatNum(Number(f.games)), 'Games')}${stat(formatNum(Number(f.points)), 'Points')}</div><button onclick="closeAppModal();inviteToRoom('${safeUser(u)}')" class="mt-4 w-full rounded-xl py-3 text-sm font-extrabold ${GREEN}">Invite to a game</button><button onclick="closeAppModal();closeFriendsDrawer();openStats('${safeUser(u)}')" class="mt-2 w-full rounded-xl bg-indigo-600 py-3 text-sm font-extrabold text-white hover:bg-indigo-700">See all stats</button>` : asked ? `<button onclick="closeAppModal();acceptFriend('${safeUser(u)}')" class="mt-4 w-full rounded-xl py-3 text-sm font-extrabold ${GREEN}">Accept request</button>` : ''}
     <div class="mt-2 grid grid-cols-2 gap-2"><button onclick="closeAppModal();dropFriend('${safeUser(u)}', '${isFriend ? 'Friend removed.' : ''}')" class="z-card-muted rounded-xl py-3 text-sm font-bold z-text-primary">${isFriend ? 'Remove friend' : asked ? 'Decline' : 'Cancel request'}</button><button onclick="confirmBlock('${safeUser(u)}')" class="z-card-muted rounded-xl py-3 text-sm font-bold text-rose-600 dark:text-rose-400">Block</button></div>`);
 }
 function confirmBlock(u) {
@@ -3680,6 +3714,197 @@ function lobbyAdd(p) {
   if (f && social.outgoing.includes(f)) return '<span class="ml-2 shrink-0 text-xs z-text-muted">Request sent</span>';
   return `<button onclick="addFromRoom('${p.user}')" class="ml-2 shrink-0 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700">Add friend</button>`;
 }
+
+/* =====================================================================
+   STATS
+   appState.stats.n     running counts (added together across devices)
+   appState.stats.best  best single round per game (highest wins)
+   appState.stats.vs    your record against players with accounts; only you see it
+   ===================================================================== */
+const MODE_MAX = { zentii: 1000, pir: 750, top10: 1000, hl: 500, order: 1000 };
+const emptyStats = () => ({ n: {}, best: {}, vs: {} });
+function myCounts() {
+  const s = appState.stats = { ...emptyStats(), ...appState.stats };
+  return s;
+}
+const bump = (o, k, by = 1) => { if (by) o[k] = (Number(o[k]) || 0) + by; };
+
+function addRound(type, pts) {
+  if (!MODE_MAX[type]) return;
+  const s = myCounts();
+  pts = Math.max(0, Math.min(MODE_MAX[type], Math.round(Number(pts)) || 0));
+  bump(s.n, 'r_' + type); bump(s.n, 's_' + type, pts);
+  if (pts > (s.best[type] || 0)) s.best[type] = pts;
+  if ((type === 'zentii' || type === 'pir') && pts === MODE_MAX[type]) bump(s.n, 'bull');
+  storeLocal(); // uploaded when the match ends
+}
+// kind is "on" for online rooms or "bot" for games against bots
+function addResult(kind, mine, others) {
+  const n = myCounts().n, top = Math.max(...others);
+  bump(n, kind + '_p');
+  if (mine > top) bump(n, kind + '_w'); else if (mine === top) bump(n, kind + '_t');
+}
+// The one person playing on this device. Pass-and-play has several, so it isn't counted.
+function onlyHuman() {
+  const h = match && !match.isDaily ? match.players.filter(p => !p.isBot) : [];
+  return h.length === 1 ? h[0] : null;
+}
+function countLocalRound() {
+  const me = onlyHuman();
+  if (!me || match.countedRound === match.roundIdx) return;
+  addRound(match.rounds[match.roundIdx].type, me.score - (match.countedScore || 0));
+  match.countedRound = match.roundIdx; match.countedScore = me.score;
+}
+function countLocalMatch() {
+  const me = onlyHuman(), bots = match.players.filter(p => p.isBot);
+  if (me && bots.length) addResult('bot', me.score, bots.map(b => b.score));
+}
+function countOnlineRound(m) {
+  const me = m.table.find(x => x.id === myId);
+  if (!me || room.countedRound === m.r) return;
+  addRound(m.type, me.pts - (room.countedScore || 0));
+  room.countedRound = m.r; room.countedScore = me.pts;
+}
+function countOnlineMatch(m) {
+  const me = m.table.find(x => x.id === myId), others = m.table.filter(x => x.id && x.id !== myId);
+  room.countedRound = null; room.countedScore = 0;
+  if (!me || !others.length) return;
+  const pts = Math.max(0, Math.round(Number(me.pts)) || 0);
+  addResult('on', pts, others.map(x => Number(x.pts) || 0));
+  appState.profile.gamesPlayed = (appState.profile.gamesPlayed || 0) + 1;
+  appState.profile.totalScore = (appState.profile.totalScore || 0) + pts;
+  const vs = myCounts().vs;
+  for (const x of others) {
+    const who = room.users[x.id];
+    if (!user || !who || who === user.name) continue;
+    vs[who] = { ...vs[who] };
+    bump(vs[who], pts > x.pts ? 'w' : pts < x.pts ? 'l' : 't');
+  }
+}
+function mergeStats(base, mine, cloud) {
+  // A tab still running an older version uploads saves without stats. That must not erase them.
+  base = { ...emptyStats(), ...base }; mine = { ...emptyStats(), ...mine }; cloud = cloud ? { ...emptyStats(), ...cloud } : base;
+  const keys = (...o) => [...new Set(o.flatMap(x => Object.keys(x || {})))];
+  const add = (c = {}, m = {}, b = {}) => Object.fromEntries(keys(c, m).map(k => [k, Math.max(0, (Number(c[k]) || 0) + (Number(m[k]) || 0) - (Number(b[k]) || 0))]));
+  return {
+    n: add(cloud.n, mine.n, base.n),
+    best: Object.fromEntries(keys(cloud.best, mine.best).map(k => [k, Math.max(Number(cloud.best[k]) || 0, Number(mine.best[k]) || 0)])),
+    vs: Object.fromEntries(keys(cloud.vs, mine.vs).map(k => [k, add(cloud.vs[k], mine.vs[k], base.vs[k])]))
+  };
+}
+
+/* Same shape the database returns for a friend */
+function myStats() {
+  const daily = { days: 0, longest: 0 }, days = new Set(), byCat = {};
+  for (const [k, r] of Object.entries(appState.daily.completed)) {
+    const [day, cat] = [k.slice(0, 10), k.slice(11)], c = DAILY_CATEGORIES.find(x => x.key === cat);
+    if (!c) continue;
+    const pts = Math.max(0, Math.min(c.maxScore, Number(r.score) || 0));
+    const d = daily[cat] ??= { p: 0, s: 0, b: 0 };
+    d.p++; d.s += pts; d.b = Math.max(d.b, pts);
+    days.add(day); (byCat[cat] ??= []).push(Date.parse(day + 'T00:00Z') / 864e5);
+  }
+  daily.days = days.size;
+  for (const list of Object.values(byCat)) {
+    let run = 0, last = null;
+    for (const d of list.sort((a, b) => a - b)) { run = d - 1 === last ? run + 1 : 1; last = d; daily.longest = Math.max(daily.longest, run); }
+  }
+  const s = myCounts();
+  return { games: appState.profile.gamesPlayed || 0, points: appState.profile.totalScore || 0, streak: Math.max(...DAILY_CATEGORIES.map(c => getStreak(c.key))), n: s.n, best: s.best, daily };
+}
+
+let statsWho = '', statsData = null, statsCall = 0; // '' is you
+function openStats(u = '') {
+  statsWho = safeUser(u); statsData = null;
+  setActiveTabUI('stats'); showView('view-stats'); paintStats();
+  loadStats(); window.scrollTo(0, 0);
+}
+async function loadStats() {
+  const who = statsWho, call = ++statsCall;
+  if (!who) return;
+  const res = await api('friend_stats', { p_username: who, p_day: getTodayKey() });
+  if (call !== statsCall || who !== statsWho) return;
+  statsData = res.ok ? res.data || 'gone' : 'offline';
+  paintStats();
+}
+const num = v => Math.max(0, Number(v) || 0);
+const pct = (w, p) => num(p) ? `${Math.min(100, Math.round(num(w) / num(p) * 100))}%` : '–';
+const avgOf = (s, p) => num(p) ? Math.round(num(s) / num(p)) : null;
+const plural = (n, one, many = one + 's') => `${num(n).toLocaleString()} ${num(n) === 1 ? one : many}`;
+const record = (n, k) => num(n[k + '_p']) ? `${plural(n[k + '_w'], 'win')} in ${plural(n[k + '_p'], 'game')}` : 'No games yet';
+
+function paintStats() {
+  if ($('view-stats').classList.contains('hidden')) return;
+  const f = statsWho ? social.friends.find(x => x.username === statsWho) : null;
+  const chip = (u, name, face) => `<button onclick="openStats('${u}')" aria-pressed="${u === statsWho}" class="flex shrink-0 items-center gap-2 rounded-xl border py-1.5 pl-1.5 pr-3.5 text-sm font-bold ${u === statsWho ? 'border-indigo-600 bg-indigo-600 text-white' : 'z-card z-text-primary hover:border-indigo-400'}">${face}<span class="max-w-[9rem] truncate">${name}</span></button>`;
+  const meFace = { name: appState.profile.name, color: appState.profile.color, avatar: appState.owned.includes(appState.profile.avatar) ? appState.profile.avatar : null };
+  $('statsPeople').innerHTML = chip('', 'You', friendFace(meFace, 'h-8 w-8')) + [...social.friends].sort((a, b) => a.name.localeCompare(b.name)).map(x => chip(safeUser(x.username), escapeHtml(x.name), friendFace({ ...x, online: false }, 'h-8 w-8'))).join('')
+    + `<button onclick="openFriendsDrawer()" class="shrink-0 rounded-xl border border-dashed px-4 py-2.5 text-sm font-bold text-indigo-600 hover:bg-indigo-500/5 dark:text-indigo-400" style="border-color:var(--border-strong)">Add friends</button>`;
+  const say = (t, again) => $('statsBody').innerHTML = `<div class="z-card rounded-3xl p-8 text-center text-sm z-text-secondary">${t}${again ? '<br><button onclick="openStats(statsWho)" class="mt-3 font-bold text-indigo-600 hover:underline dark:text-indigo-400">Try again</button>' : ''}</div>`;
+  if (statsWho && !statsData) return say('Loading stats...');
+  if (statsData === 'offline') return say("These stats can't load right now.", true);
+  if (statsData === 'gone' || (statsWho && !user)) return say('You can only see stats for people on your friends list.');
+
+  const me = myStats(), s = statsWho ? statsData : me, vs = statsWho ? me : null;
+  const name = statsWho ? escapeHtml((f || { name: statsWho }).name) : 'You';
+  const tile = (label, get, note) => `<div class="z-card rounded-2xl p-4 sm:p-5"><div class="text-sm font-bold z-text-secondary">${label}</div><div class="font-mono-num mt-1 text-2xl font-extrabold z-text-primary sm:text-3xl">${get(s)}</div><div class="mt-1 text-xs z-text-muted">${note ? note(s) : ''}${note && vs ? '<br>' : ''}${vs ? `You: <strong class="z-text-primary">${get(vs)}</strong>` : ''}</div></div>`;
+  const bar = (v, max, tone) => `<div class="h-2 overflow-hidden rounded-full bg-slate-200 dark:bg-slate-700"><div class="h-full rounded-full ${tone}" style="width:${v === null ? 0 : Math.min(100, v / max * 100)}%"></div></div>`;
+  const row = (title, max, a, b, extra) => `<div class="z-card-muted rounded-2xl p-4"><div class="flex items-baseline justify-between gap-3"><span class="text-sm font-extrabold z-text-primary">${title}</span><span class="font-mono-num text-sm font-extrabold z-text-primary">${a === null ? '–' : a.toLocaleString()}<span class="font-normal z-text-muted"> / ${max.toLocaleString()}</span></span></div>
+    <div class="mt-2 space-y-1.5">${bar(a, max, 'bg-indigo-600')}${vs ? bar(b, max, 'bg-amber-500') : ''}</div><div class="mt-2 flex justify-between gap-3 text-xs z-text-muted"><span>${extra}</span>${vs ? `<span>You: ${b === null ? '–' : b.toLocaleString()}</span>` : ''}</div></div>`;
+  const legend = vs ? `<div class="flex gap-4 text-xs font-bold z-text-secondary"><span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-indigo-600"></span>${name}</span><span class="flex items-center gap-1.5"><span class="h-2.5 w-2.5 rounded-full bg-amber-500"></span>You</span></div>` : '';
+  const block = (title, sub, rows) => `<section class="z-card rounded-3xl p-5 sm:p-7"><div class="flex flex-wrap items-end justify-between gap-3"><div><h2 class="text-xl font-extrabold z-text-primary">${title}</h2><p class="text-sm z-text-secondary">${sub}</p></div>${legend}</div><div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">${rows}</div></section>`;
+  const h = statsWho ? myCounts().vs[statsWho] || {} : null;
+
+  $('statsBody').innerHTML = `
+    ${statsWho ? `<div class="z-card flex flex-wrap items-center gap-4 rounded-3xl p-5 sm:p-7">${friendFace(f || { name: statsWho }, 'h-14 w-14')}<div class="min-w-0 flex-1"><h2 class="truncate text-xl font-black z-text-primary sm:text-2xl">You vs ${name}</h2><p class="text-sm z-text-secondary">${num(h.w) + num(h.l) + num(h.t) ? `Online, you finished ahead <strong class="z-text-primary">${plural(h.w, 'time')}</strong> and behind <strong class="z-text-primary">${plural(h.l, 'time')}</strong>${num(h.t) ? `, with ${plural(h.t, 'tie')}` : ''}.` : 'Play an online match together to start your record.'}</p></div><button onclick="inviteToRoom('${statsWho}')" class="w-full rounded-xl px-5 py-3 text-sm font-extrabold sm:w-auto ${GREEN}">Invite to a game</button></div>` : ''}
+    <div class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      ${tile('Online win rate', x => pct(x.n.on_w, x.n.on_p), x => record(x.n, 'on'))}
+      ${tile('Win rate vs bots', x => pct(x.n.bot_w, x.n.bot_p), x => record(x.n, 'bot'))}
+      ${tile('Games played', x => formatNum(num(x.games)))}
+      ${tile('Total points', x => formatNum(num(x.points)))}
+      ${tile('Daily streak', x => `🔥 ${num(x.streak)}`)}
+      ${tile('Longest streak', x => plural(x.daily.longest, 'day'))}
+      ${tile('Days played', x => num(x.daily.days), () => 'Daily challenges')}
+      ${tile('Bullseyes', x => num(x.n.bull).toLocaleString(), () => 'Guesses within about 5%')}
+    </div>
+    ${block('Average score per round', 'Solo, bot and online games.', Object.entries(MODES).map(([k, m]) => row(`${m.icon} ${m.name}`, MODE_MAX[k], avgOf(s.n['s_' + k], s.n['r_' + k]), vs && avgOf(vs.n['s_' + k], vs.n['r_' + k]), num(s.n['r_' + k]) ? `${plural(s.n['r_' + k], 'round')}, best ${num(s.best[k]).toLocaleString()}` : 'Not played yet')).join(''))}
+    ${block('Average daily score', 'All daily challenges so far.', DAILY_CATEGORIES.map(c => { const d = s.daily[c.key] || {}, e = vs && vs.daily[c.key] || {}; return row(MODES[c.key].icon + ' ' + MODES[c.key].name, c.maxScore, avgOf(d.s, d.p), vs && avgOf(e.s, e.p), num(d.p) ? `${plural(d.p, 'day')}, best ${num(d.b).toLocaleString()}` : 'Not played yet'); }).join(''))}
+    <p class="px-2 text-center text-xs z-text-muted">Win rates, bullseyes and round averages count from December 23, 2026. Unfinished matches don't count as wins or losses, and pass-and-play games aren't in win rates or averages.</p>`;
+}
+
+/* Daily leaderboard: everyone or friends */
+function setBoardView(v) {
+  appState.boardView = v; storeLocal();
+  $('boardRows').innerHTML = '';
+  loadBoard();
+}
+function paintBoardTabs() {
+  const friends = appState.boardView === 'friends';
+  document.querySelectorAll('.board-tab').forEach(b => {
+    const on = (b.dataset.board === 'friends') === friends;
+    b.setAttribute('aria-pressed', on);
+    b.className = `board-tab rounded-lg px-4 py-2 text-sm font-bold ${on ? 'bg-indigo-600 text-white' : 'z-text-secondary hover:text-indigo-500'}`;
+  });
+  $('boardName').classList.toggle('hidden', friends); $('boardName').classList.toggle('flex', !friends);
+}
+async function loadFriendsBoard(call, day, note) {
+  const sum = $('boardSummary'), box = $('boardRows');
+  sum.textContent = "You and your friends, ranked by today's total.";
+  if (!user) return box.innerHTML = '<div class="z-card-muted rounded-xl p-6 text-center"><p class="text-sm z-text-secondary">Create a free account to add friends and see how you compare each day.</p><div class="mt-4 flex justify-center gap-2"><button onclick="openSignUp()" class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">Create account</button><button onclick="openSignIn()" class="z-card rounded-xl px-5 py-2.5 text-sm font-bold z-text-primary">Sign in</button></div></div>';
+  const res = await api('friends_board', { p_day: day });
+  if (call !== boardCall) return;
+  if (!res.ok) return note("Your friends' scores can't load right now. Try again in a moment.");
+  const rows = res.data;
+  let rank = 0;
+  box.innerHTML = rows.map(r => {
+    const played = num(r.done) > 0, u = safeUser(r.username);
+    if (played) rank++;
+    const parts = DAILY_CATEGORIES.map(c => `${MODES[c.key].icon} ${r.scores[c.key] === undefined ? '–' : num(r.scores[c.key])}`).join('<span class="inline-block w-3"></span>');
+    return `<button onclick="openStats('${r.you ? '' : u}')" class="flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm sm:px-4 ${r.you ? 'bg-indigo-600 text-white' : 'z-card-muted z-text-primary'}"><span class="font-mono-num w-6 shrink-0 text-center font-extrabold">${played ? rank : '–'}</span>${friendFace(r, 'h-9 w-9')}<span class="min-w-0 flex-1"><span class="block truncate font-bold">${escapeHtml(r.name)}${r.you ? ' (you)' : ''}</span><span class="block text-xs opacity-75">${played ? parts : r.you ? "You haven't played today" : "Hasn't played today"}</span></span><span class="font-mono-num font-extrabold">${played ? num(r.total).toLocaleString() : ''}</span></button>`;
+  }).join('') + (rows.length < 2 ? '<div class="z-card-muted rounded-xl p-5 text-center text-sm z-text-secondary">Add friends to see their scores here.<br><button onclick="openFriendsDrawer()" class="mt-2 font-bold text-indigo-600 hover:underline dark:text-indigo-400">Add friends</button></div>' : '');
+}
+// The friend being viewed was removed, or you signed out
+function openStatsGone() { statsWho = ''; statsData = null; statsCall++; paintStats(); }
   </script>
 </body>
 </html>
