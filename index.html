@@ -244,7 +244,7 @@
 
     <!-- Navigation Tabs -->
     <div class="border-t" style="border-color: var(--border);">
-      <nav id="tabRow" aria-label="Main navigation" class="mx-auto flex max-w-6xl gap-1 overflow-x-auto px-3 py-2 lg:justify-between lg:px-4">
+      <nav id="tabRow" aria-label="Main navigation" class="mx-auto flex max-w-6xl flex-wrap justify-center gap-1 px-3 py-2 lg:flex-nowrap lg:justify-between lg:overflow-x-auto lg:px-4">
         <button data-tab="hub" onclick="switchTab('hub')" class="nav-tab active shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">Hub</button>
         <button data-tab="zentii" onclick="switchTab('zentii')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">Zentii Arena</button>
         <button data-tab="pir" onclick="switchTab('pir')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold lg:py-2 lg:text-sm">How Expensive?</button>
@@ -3460,6 +3460,21 @@ function showReaction(m) {
   setTimeout(() => el.remove(), 2200);
 }
 
+/* Unnamed players get a number so friends can tell them apart */
+function roomName() {
+  if (appState.profile.name !== 'Guest') return appState.profile.name;
+  const n = [...String(myId)].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 900, 0) + 100;
+  return `Guest ${n}`;
+}
+
+/* Ask before the top menu or logo drops a game in progress */
+document.addEventListener('click', e => {
+  if (!e.target.closest('#tabRow [data-tab], header [onclick^="switchTab("]')) return;
+  if ($('view-game').classList.contains('hidden') || !match && !room) return;
+  if (match && match.isDaily && appState.daily.completed[`${match.dailyMeta.day}:${match.dailyMeta.key}`]) return;
+  if (!confirm('Leave this game? Your progress in it will be lost.')) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+
 function createRoom() {
   const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
   let code = '';
@@ -3493,7 +3508,7 @@ function enterRoom(code, host) {
   ch.subscribe(async status => {
     if (room !== me) return;
     if (status === 'SUBSCRIBED') {
-      await ch.track({ name: appState.profile.name, host, user: user ? user.name : null, color: appState.profile.color, avatar: appState.owned.includes(appState.profile.avatar) ? appState.profile.avatar : null });
+      await ch.track({ name: roomName(), host, user: user ? user.name : null, color: appState.profile.color, avatar: appState.owned.includes(appState.profile.avatar) ? appState.profile.avatar : null });
       if (host) openLobby();
       else setTimeout(() => { if (room === me && !me.sawHost) { showToast('No room with that code'); leaveRoom(); } }, 4000);
     } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') showToast('Connection problem. Please try again.');
