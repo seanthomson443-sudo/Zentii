@@ -1785,10 +1785,7 @@
         gamesPlayed: 0,
         totalScore: 0
       },
-      friends: [
-        { name: 'Alex', code: 'ZENTII-4821', color: '#10B981' },
-        { name: 'Jordan', code: 'ZENTII-9034', color: '#F59E0B' }
-      ],
+      friends: [],
       daily: {
         completed: {},
         streaks: { zentii: 0, pir: 0, top10: 0 }
@@ -1818,6 +1815,8 @@
         if (raw) {
           const parsed = JSON.parse(raw);
           appState = { ...appState, ...parsed };
+          // Earlier versions saved two sample friends; drop them for returning visitors
+          appState.friends = (appState.friends || []).filter(f => !(f.name === 'Alex' && f.code === 'ZENTII-4821') && !(f.name === 'Jordan' && f.code === 'ZENTII-9034'));
           if (!appState.daily) appState.daily = { completed: {}, streaks: { zentii: 0, pir: 0, top10: 0 } };
         }
       } catch (e) {}
