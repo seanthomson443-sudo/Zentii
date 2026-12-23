@@ -543,6 +543,7 @@
           <div id="shopBalance" class="font-mono-num text-2xl font-extrabold text-amber-500">0</div>
         </div>
       </div>
+      <p id="shopAccount" class="z-card-muted hidden rounded-2xl px-5 py-4 text-sm z-text-secondary">Your Zents and items are only saved on this device. <button onclick="openSignUp()" class="font-bold text-indigo-600 hover:underline dark:text-indigo-400">Create a free account</button> to keep them everywhere.</p>
       <div id="shopGrid" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"></div>
     </section>
 
@@ -604,7 +605,7 @@
   <!-- ACCOUNT MODAL -->
   <div id="accountModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4">
     <div onclick="closeAccountModal()" class="modal-backdrop absolute inset-0"></div>
-    <div class="z-card relative w-full max-w-md rounded-3xl p-6 shadow-2xl">
+    <div class="z-card relative max-h-[92vh] w-full max-w-md overflow-y-auto rounded-3xl p-6 shadow-2xl">
       <div class="flex items-center justify-between border-b pb-4" style="border-color: var(--border);">
         <h2 class="text-lg font-extrabold z-text-primary">Your profile</h2>
         <button onclick="closeAccountModal()" class="z-card-muted flex h-8 w-8 items-center justify-center rounded-lg text-sm font-bold z-text-secondary">✕</button>
@@ -614,9 +615,9 @@
           <div id="modalAvatarPreview" class="flex h-14 w-14 items-center justify-center rounded-2xl bg-indigo-600 text-2xl font-extrabold text-white">G</div>
           <div>
             <div id="modalUsernamePreview" class="text-lg font-extrabold z-text-primary">Guest</div>
-            <div class="text-xs z-text-muted">Saved on this device</div>
           </div>
         </div>
+        <div id="accountBox" class="z-card-muted rounded-2xl p-4"></div>
         <div>
           <label class="mb-1 block text-xs font-bold uppercase tracking-wider z-text-muted">Display Name</label>
           <input id="accountNameInput" type="text" maxlength="18" class="z-input w-full rounded-xl px-3.5 py-2.5 text-sm font-semibold" />
@@ -1698,6 +1699,8 @@
       } catch (e) {}
     }
 
+    const newPlayerId = () => crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+
     function saveState() {
       try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appState)); } catch (e) {}
     }
@@ -2031,7 +2034,7 @@
 
     function openHowTo() {
       openAppModal(modalHead('How to play') + `<div class="space-y-4">${Object.values(MODES).map(m => `<div class="flex gap-3"><span class="text-2xl leading-none" aria-hidden="true">${m.icon}</span><div><h3 class="font-extrabold z-text-primary">${m.name}</h3><p class="text-sm z-text-secondary">${m.how}</p></div></div>`).join('')}
-        <div class="border-t pt-4 text-sm z-text-secondary" style="border-color:var(--border)"><p><strong class="z-text-primary">Play with friends:</strong> create a room and send them the invite link.</p><p class="mt-2"><strong class="z-text-primary">Zents:</strong> finish a match or a daily challenge to earn 1 Zent, then spend them in the Shop.</p></div></div>`);
+        <div class="border-t pt-4 text-sm z-text-secondary" style="border-color:var(--border)"><p><strong class="z-text-primary">Play with friends:</strong> create a room and send them the invite link.</p><p class="mt-2"><strong class="z-text-primary">Zents:</strong> finish a match or a daily challenge to earn 1 Zent, then spend them in the Shop.</p><p class="mt-2"><strong class="z-text-primary">Accounts:</strong> free and optional. They keep your progress on every device.</p></div></div>`);
     }
 
     let reportTarget = null;
@@ -2182,7 +2185,7 @@
       document.getElementById('headerAvatar').textContent = initial;
       document.getElementById('headerAvatar').style.backgroundColor = p.color;
       paintAvatar('headerAvatar');
-      document.getElementById('headerUsername').textContent = p.name;
+      document.getElementById('headerUsername').textContent = p.name === 'Guest' ? 'Sign in' : p.name;
       document.getElementById('friendCountBadge').textContent = appState.friends.length;
     }
 
@@ -3032,7 +3035,7 @@
       setHubRounds(5);
       renderSetupPlayers();
       if (!appState.playerId) {
-        appState.playerId = crypto.randomUUID ? crypto.randomUUID() : '10000000-1000-4000-8000-100000000000'.replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16));
+        appState.playerId = newPlayerId();
         saveState();
       }
       document.addEventListener('keydown', e => {
@@ -3316,6 +3319,253 @@ function lockIn(r, timedOut) {
   send({ t: 'guess', r, id: myId, v: v > 0 ? v : 0 });
   $('gameBody').innerHTML = '<div class="z-card rounded-3xl p-8 text-center text-sm font-bold z-text-primary">Locked in. Waiting for the others...</div>';
 }
+
+/* =====================================================================
+   ACCOUNTS & SAVED PROGRESS
+   Guests keep everything on their device. Signed-in players also get a
+   copy online. Each device remembers what it last synced (sync.base), so
+   progress made on two devices is added together instead of overwritten.
+   ===================================================================== */
+let user = null, stateReady = false;
+const EMPTY_SAVE = { profile: { name: 'Guest', color: '#4F46E5', avatar: null, gamesPlayed: 0, totalScore: 0 }, zents: 0, showName: false, owned: [], friends: [], completed: {}, playerId: null };
+const stable = v => Array.isArray(v) ? `[${v.map(stable)}]` : v && typeof v === 'object' ? `{${Object.keys(v).sort().filter(k => v[k] !== undefined).map(k => JSON.stringify(k) + ':' + stable(v[k]))}}` : JSON.stringify(v ?? null);
+const copyOf = v => JSON.parse(JSON.stringify(v));
+
+function takeSave() {
+  const s = appState, p = s.profile, cutoff = getTodayKey(new Date(Date.now() - 3 * 86400000)), completed = {};
+  // Older days only need their score, which keeps the save small
+  for (const [k, r] of Object.entries(s.daily.completed)) completed[k] = k.slice(0, 10) < cutoff ? { score: r.score, sent: true } : r;
+  return copyOf({
+    profile: { name: p.name, color: p.color, avatar: p.avatar || null, gamesPlayed: p.gamesPlayed || 0, totalScore: p.totalScore || 0 },
+    zents: s.zents || 0, showName: !!s.showName, owned: s.owned, friends: s.friends.map(f => ({ name: f.name, color: f.color })), completed, playerId: s.playerId
+  });
+}
+function putSave(save) {
+  const d = copyOf(save); // never share objects with sync.base, or later changes would look already synced
+  appState.profile = { ...d.profile };
+  appState.zents = d.zents; appState.showName = d.showName; appState.owned = d.owned; appState.friends = d.friends;
+  appState.daily.completed = d.completed;
+  if (d.playerId) appState.playerId = d.playerId;
+}
+function mergeSaves(base, mine, cloud, firstTime) {
+  base = { ...EMPTY_SAVE, ...base }; cloud = { ...EMPTY_SAVE, ...cloud };
+  const add = (c, m, b) => Math.max(0, (Number(c) || 0) + (Number(m) || 0) - (Number(b) || 0));
+  const pick = (c, m, b) => firstTime || stable(m) === stable(b) ? c : m;
+  const names = l => l.map(f => f.name);
+  const P = cloud.profile, M = mine.profile, B = base.profile;
+  const completed = { ...mine.completed };
+  for (const [k, r] of Object.entries(cloud.completed)) completed[k] = { ...(mine.completed[k] || {}), ...r, sent: !!(r.sent || mine.completed[k]?.sent) };
+  return copyOf({
+    profile: { name: pick(P.name, M.name, B.name), color: pick(P.color, M.color, B.color), avatar: pick(P.avatar, M.avatar, B.avatar) || null,
+      gamesPlayed: add(P.gamesPlayed, M.gamesPlayed, B.gamesPlayed), totalScore: add(P.totalScore, M.totalScore, B.totalScore) },
+    zents: add(cloud.zents, mine.zents, base.zents), showName: pick(cloud.showName, mine.showName, base.showName),
+    owned: [...new Set([...cloud.owned, ...mine.owned])],
+    friends: [...cloud.friends.filter(f => names(mine.friends).includes(f.name) || !names(base.friends).includes(f.name)),
+      ...mine.friends.filter(f => !names(cloud.friends).includes(f.name) && !names(base.friends).includes(f.name))],
+    completed, playerId: cloud.playerId || mine.playerId
+  });
+}
+
+const storeLocal = saveState;
+let syncTimer = null, syncJob = null, syncAgain = false, syncOk = true, lastSync = 0;
+saveState = () => { storeLocal(); if (user) { clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, 1200); } };
+
+function syncNow() {
+  clearTimeout(syncTimer);
+  if (!user || !stateReady) return Promise.resolve(false);
+  if (syncJob) { syncAgain = true; return syncJob; }
+  syncJob = runSync().catch(() => false).then(ok => {
+    syncJob = null; syncOk = ok; lastSync = Date.now(); paintSync();
+    if (syncAgain) { syncAgain = false; return syncNow(); }
+    return ok;
+  });
+  return syncJob;
+}
+async function runSync() {
+  const uid = user.id;
+  for (let tries = 0; tries < 5; tries++) {
+    const got = await sb.from('player_saves').select('rev,data').eq('user_id', uid).maybeSingle();
+    if (got.error || !user || user.id !== uid) return false;
+    const row = got.data, mine = takeSave();
+    let sync = appState.sync;
+    // This device last synced another account: its progress belongs there, so start from the cloud
+    const stranger = sync && sync.uid !== uid;
+    if (stranger) sync = null;
+    // Our last upload arrived even though we never heard back
+    if (sync && sync.pending && row && row.rev === sync.pending.rev) sync = { uid, base: sync.pending.data };
+    const base = sync ? sync.base : EMPTY_SAVE;
+    const cloud = row ? row.data : null;
+    const next = cloud ? mergeSaves(base, stranger ? EMPTY_SAVE : mine, cloud, !sync) : stranger ? { ...copyOf(EMPTY_SAVE), playerId: newPlayerId() } : mine;
+    const changed = stable(next) !== stable(mine);
+    putSave(next);
+    if (cloud && stable(next) === stable({ ...EMPTY_SAVE, ...cloud })) {
+      appState.sync = { uid, base: next }; storeLocal();
+      if (changed) refreshAfterSync();
+      return true;
+    }
+    const rev = newPlayerId();
+    appState.sync = { uid, base: cloud ? { ...EMPTY_SAVE, ...cloud } : EMPTY_SAVE, pending: { rev, data: next } };
+    storeLocal();
+    if (changed) refreshAfterSync();
+    const put = row
+      ? await sb.from('player_saves').update({ rev, data: next }).eq('user_id', uid).eq('rev', row.rev).select('rev')
+      : await sb.from('player_saves').insert({ user_id: uid, rev, data: next }).select('rev');
+    if (put.error && !(put.error.code === '23505' && !row)) return false;
+    if (!put.error && put.data.length) {
+      if (user && user.id === uid && appState.sync && appState.sync.uid === uid) { appState.sync = { uid, base: next }; storeLocal(); }
+      return true;
+    }
+    // Another device saved first: go round again with its version
+  }
+  return false;
+}
+function refreshAfterSync() {
+  syncProfileUI(); renderSetupPlayers(); syncNameChecks(); renderFriendsList();
+  if (!$('view-shop').classList.contains('hidden')) renderShop();
+  if (!$('view-daily').classList.contains('hidden')) renderDailyView();
+}
+function resetProgress() {
+  const e = copyOf(EMPTY_SAVE); e.playerId = newPlayerId();
+  putSave(e); delete appState.sync; storeLocal(); refreshAfterSync();
+}
+
+/* Talking to the account service */
+async function accountCall(action, body) {
+  if (!sb) return { ok: false, error: "Accounts can't load right now. Check your connection and refresh." };
+  try {
+    const { data, error } = await sb.functions.invoke('account', { body: { action, ...body } });
+    return error || !data ? { ok: false, error: "That didn't go through. Check your connection and try again." } : data;
+  } catch (e) { return { ok: false, error: "That didn't go through. Check your connection and try again." }; }
+}
+const loginEmail = u => `${u.trim().toLowerCase()}@players.zentii.invalid`;
+async function passwordSignIn(username, password) {
+  if (!sb) return "Accounts can't load right now. Check your connection and refresh.";
+  const { data, error } = await sb.auth.signInWithPassword({ email: loginEmail(username), password });
+  if (error) return error.status === 400 ? 'That username and password don\'t match.' : error.status === 429 ? 'Too many tries. Wait a few minutes, then try again.' : "Couldn't sign in. Check your connection and try again.";
+  setUser(data.session);
+  return null;
+}
+function setUser(session) {
+  const u = session && session.user;
+  const next = u ? { id: u.id, name: (u.app_metadata && u.app_metadata.username) || 'player' } : null;
+  const same = (user && user.id) === (next && next.id);
+  user = next;
+  if (!same) { paintAccount(); if (user) setTimeout(syncNow, 0); }
+}
+if (sb) sb.auth.onAuthStateChange((event, session) => setUser(session));
+document.addEventListener('visibilitychange', () => {
+  if (!user) return;
+  if (document.hidden || Date.now() - lastSync > 20000) syncNow();
+});
+addEventListener('online', () => { if (user) syncNow(); });
+
+/* Screens */
+const field = (label, name, attrs = '', hint = '') => `<label class="block text-sm font-bold z-text-primary">${label}<input name="${name}" ${attrs} required class="z-input mt-1.5 w-full rounded-xl px-3.5 py-3 text-base font-semibold" />${hint ? `<span class="mt-1 block text-xs font-normal z-text-muted">${hint}</span>` : ''}</label>`;
+const userField = field('Username', 'username', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="16" autofocus', '3 to 16 letters, numbers or underscores. Use a nickname, not your full name.');
+const formHtml = (fn, fields, button, tone = 'bg-indigo-600 hover:bg-indigo-700') => `<form onsubmit="event.preventDefault(); submitAccount(this, ${fn})" class="space-y-4">${fields}<p class="form-error hidden rounded-xl bg-rose-500/10 p-3 text-sm font-semibold text-rose-600 dark:text-rose-400" role="alert"></p><button type="submit" class="w-full rounded-xl py-3 text-sm font-extrabold text-white disabled:opacity-60 ${tone}">${button}</button></form>`;
+const link = (text, fn) => `<button type="button" onclick="${fn}" class="font-bold text-indigo-600 hover:underline dark:text-indigo-400">${text}</button>`;
+
+async function submitAccount(form, fn) {
+  const btn = form.querySelector('[type=submit]'), err = form.querySelector('.form-error'), label = btn.textContent;
+  err.classList.add('hidden'); btn.disabled = true; btn.textContent = 'One moment...';
+  const problem = await fn(Object.fromEntries(new FormData(form)));
+  btn.disabled = false; btn.textContent = label;
+  if (problem) { err.textContent = problem; err.classList.remove('hidden'); }
+}
+function openSignUp() {
+  closeAccountModal();
+  openAppModal(modalHead('Create an account') + `<p class="mb-4 text-sm z-text-secondary">Keep your Zents, streaks and avatars on every device. Everything you've earned so far comes with you. No email needed.</p>`
+    + formHtml('doSignUp', userField + field('Password', 'password', 'type="password" autocomplete="new-password" minlength="8" maxlength="72"', "At least 8 characters. Don't reuse one from another site."), 'Create account')
+    + `<p class="mt-4 text-center text-sm z-text-secondary">Already have one? ${link('Sign in', 'openSignIn()')}</p>`);
+}
+function openSignIn() {
+  closeAccountModal();
+  openAppModal(modalHead('Sign in') + formHtml('doSignIn', field('Username', 'username', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="16" autofocus') + field('Password', 'password', 'type="password" autocomplete="current-password" maxlength="72"'), 'Sign in')
+    + `<div class="mt-4 space-y-2 text-center text-sm z-text-secondary"><p>${link('Forgot your password?', 'openReset()')}</p><p>New here? ${link('Create an account', 'openSignUp()')}</p></div>`);
+}
+function openReset() {
+  openAppModal(modalHead('Reset your password') + `<p class="mb-4 text-sm z-text-secondary">Use the recovery code you got when you created your account.</p>`
+    + formHtml('doReset', field('Username', 'username', 'autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="16" autofocus') + field('Recovery code', 'code', 'autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="24" placeholder="XXXX-XXXX-XXXX-XXXX"') + field('New password', 'password', 'type="password" autocomplete="new-password" minlength="8" maxlength="72"', 'At least 8 characters.'), 'Reset password')
+    + `<p class="mt-4 text-center text-sm z-text-secondary">${link('Back to sign in', 'openSignIn()')}</p>`);
+}
+function showCode(code, title, text) {
+  openAppModal(`<h2 class="text-xl font-black z-text-primary sm:text-2xl">${title}</h2><p class="mt-2 text-sm z-text-secondary">${text}</p>
+    <div id="recoveryCode" class="z-card-muted font-mono-num mt-4 select-all rounded-2xl p-4 text-center text-lg font-extrabold z-text-primary sm:text-xl">${escapeHtml(code)}</div>
+    <p class="mt-3 text-sm z-text-secondary"><strong class="z-text-primary">Save this recovery code now.</strong> It's the only way back in if you forget your password, and we can't show it again. Write it down or take a screenshot.</p>
+    <div class="mt-4 flex gap-2"><button onclick="copyText($('recoveryCode').textContent, 'Recovery code copied!')" class="z-card-muted flex-1 rounded-xl py-3 text-sm font-bold z-text-primary">Copy code</button><button onclick="closeAppModal()" class="flex-1 rounded-xl bg-emerald-600 py-3 text-sm font-extrabold text-white hover:bg-emerald-700">I saved it</button></div>`);
+}
+async function doSignUp(f) {
+  const username = f.username.trim().toLowerCase();
+  if (!/^[a-z0-9_]{3,16}$/.test(username)) return 'Usernames are 3 to 16 letters, numbers or underscores.';
+  const res = await accountCall('signup', { username, password: f.password });
+  if (!res.ok) return res.error;
+  if (appState.profile.name === 'Guest') { appState.profile.name = username; storeLocal(); syncProfileUI(); }
+  const problem = await passwordSignIn(username, f.password);
+  showCode(res.code, `Welcome, ${escapeHtml(username)}!`, problem ? 'Your account is ready. Sign in after you save this code.' : 'Your account is ready and your progress is saving to it.');
+}
+async function doSignIn(f) {
+  const problem = await passwordSignIn(f.username, f.password);
+  if (problem) return problem;
+  closeAppModal();
+  showToast(await syncNow() ? 'Signed in. Your progress is here!' : "Signed in. Your progress will load when you're back online.");
+}
+async function doReset(f) {
+  const res = await accountCall('reset', { username: f.username, code: f.code, password: f.password });
+  if (!res.ok) return res.error;
+  const problem = await passwordSignIn(f.username, f.password);
+  showCode(res.code, 'Password changed', (problem ? 'You can sign in with your new password.' : "You're signed in, and other devices have been signed out.") + ' Your old recovery code no longer works.');
+}
+
+const nowPassword = field('Current password', 'password', 'type="password" autocomplete="current-password" maxlength="72" autofocus');
+function openManage() {
+  closeAccountModal();
+  const row = (title, text, fn, danger) => `<button onclick="${fn}" class="z-card-muted block w-full rounded-xl p-4 text-left hover:border-indigo-400"><span class="block text-sm font-extrabold ${danger ? 'text-rose-600 dark:text-rose-400' : 'z-text-primary'}">${title}</span><span class="block text-sm z-text-secondary">${text}</span></button>`;
+  openAppModal(modalHead('Your account') + `<div class="space-y-2">${row('Change password', 'Signs out your other devices.', 'openPassword()')}${row('Get a new recovery code', 'If you lost yours. The old one stops working.', 'openNewCode()')}${row('Sign out', 'Your progress stays in your account.', 'doSignOut()')}${row('Delete account', 'Erases your account and saved progress for good.', 'openDelete()', true)}</div>`);
+}
+function openPassword() {
+  openAppModal(modalHead('Change password') + formHtml('doPassword', nowPassword + field('New password', 'next', 'type="password" autocomplete="new-password" minlength="8" maxlength="72"', 'At least 8 characters.'), 'Change password'));
+}
+async function doPassword(f) {
+  const name = user.name, res = await accountCall('password', { password: f.password, next: f.next });
+  if (!res.ok) return res.error;
+  const problem = await passwordSignIn(name, f.next);
+  closeAppModal(); showToast(problem ? 'Password changed. Please sign in again.' : 'Password changed!');
+}
+function openNewCode() { openAppModal(modalHead('New recovery code') + formHtml('doNewCode', nowPassword, 'Get new code')); }
+async function doNewCode(f) {
+  const res = await accountCall('newcode', { password: f.password });
+  if (!res.ok) return res.error;
+  showCode(res.code, 'Your new recovery code', 'Your old code no longer works.');
+}
+function openDelete() {
+  openAppModal(modalHead('Delete your account?') + `<p class="mb-4 text-sm z-text-secondary">This erases your account, Zents, avatars, streaks and leaderboard scores on every device. It can't be undone.</p>` + formHtml('doDelete', nowPassword, 'Delete my account', 'bg-rose-600 hover:bg-rose-700'));
+}
+async function doDelete(f) {
+  const res = await accountCall('delete', { password: f.password });
+  if (!res.ok) return res.error;
+  await sb.auth.signOut({ scope: 'local' }); setUser(null); resetProgress();
+  closeAppModal(); showToast('Your account has been deleted.');
+}
+async function doSignOut(anyway) {
+  if (!anyway) {
+    openAppModal('<p class="py-6 text-center text-sm font-bold z-text-primary">Saving your progress...</p><button class="sr-only">.</button>');
+    if (!await syncNow()) return openAppModal(modalHead("Your latest progress isn't saved") + `<p class="text-sm z-text-secondary">We couldn't reach your account. If you sign out now, anything you earned since the last save on this device will be lost.</p><div class="mt-4 flex gap-2"><button onclick="doSignOut()" class="flex-1 rounded-xl bg-indigo-600 py-3 text-sm font-extrabold text-white">Try again</button><button onclick="doSignOut(true)" class="z-card-muted flex-1 rounded-xl py-3 text-sm font-bold text-rose-600 dark:text-rose-400">Sign out anyway</button></div>`);
+  }
+  await sb.auth.signOut({ scope: 'local' }); setUser(null); resetProgress();
+  closeAppModal(); showToast('Signed out.');
+}
+
+function paintAccount() {
+  $('accountBox').innerHTML = user
+    ? `<div class="flex items-center justify-between gap-3"><div class="min-w-0"><div class="truncate text-sm font-extrabold z-text-primary">Signed in as ${escapeHtml(user.name)}</div><div id="syncText" class="text-xs z-text-muted"></div></div><button onclick="openManage()" class="shrink-0 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700">Manage</button></div>`
+    : `<div class="text-sm font-extrabold z-text-primary">Save your progress</div><p class="mt-0.5 text-sm z-text-secondary">Right now it's only on this device. A free account keeps it safe and works on your other devices.</p><div class="mt-3 flex gap-2"><button onclick="openSignUp()" class="flex-1 rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">Create account</button><button onclick="openSignIn()" class="z-card flex-1 rounded-xl py-2.5 text-sm font-bold z-text-primary">Sign in</button></div>`;
+  $('shopAccount').classList.toggle('hidden', !!user);
+  syncProfileUI(); paintSync();
+}
+function paintSync() {
+  if ($('syncText')) $('syncText').textContent = syncOk ? 'Progress saved to your account' : "Not saved yet. We'll try again when you're online.";
+}
+document.addEventListener('DOMContentLoaded', () => { stateReady = true; paintAccount(); if (user) syncNow(); });
   </script>
 </body>
 </html>
