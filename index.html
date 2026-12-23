@@ -189,6 +189,7 @@
         <button data-tab="pir" onclick="switchTab('pir')" class="nav-tab rounded-xl px-3.5 py-2 text-xs font-bold">Price Is Right</button>
         <button data-tab="top10" onclick="switchTab('top10')" class="nav-tab rounded-xl px-3.5 py-2 text-xs font-bold">Blind Top 10</button>
         <button data-tab="daily" onclick="switchTab('daily')" class="nav-tab rounded-xl px-3.5 py-2 text-xs font-bold">Daily</button>
+        <button data-tab="shop" onclick="switchTab('shop')" class="nav-tab rounded-xl px-3.5 py-2 text-xs font-bold">Shop</button>
       </nav>
 
       <!-- Right Utility Controls -->
@@ -238,6 +239,7 @@
       <button data-tab="pir" onclick="switchTab('pir')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold">Price Is Right</button>
       <button data-tab="top10" onclick="switchTab('top10')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold">Blind Top 10</button>
       <button data-tab="daily" onclick="switchTab('daily')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold">Daily</button>
+      <button data-tab="shop" onclick="switchTab('shop')" class="nav-tab shrink-0 rounded-lg px-3 py-1.5 text-xs font-bold">Shop</button>
     </div>
   </header>
 
@@ -637,6 +639,21 @@
       </div>
 
       <div id="dailyCardsGrid" class="grid gap-5 md:grid-cols-3"></div>
+    </section>
+
+    <!-- ======================= SHOP VIEW ======================= -->
+    <section id="view-shop" class="hidden animate-in space-y-6">
+      <div class="z-card flex flex-wrap items-center justify-between gap-4 rounded-3xl p-6 sm:p-8">
+        <div>
+          <h1 class="text-2xl font-black tracking-tight z-text-primary sm:text-4xl">Item Shop</h1>
+          <p class="mt-1 text-sm z-text-secondary">Finish a match or a daily challenge to earn 1 Zent. Spend Zents on avatars.</p>
+        </div>
+        <div class="z-card-muted rounded-2xl px-5 py-3 text-center">
+          <div class="text-xs font-bold z-text-muted">Your Zents</div>
+          <div id="shopBalance" class="font-mono-num text-2xl font-extrabold text-amber-500">0</div>
+        </div>
+      </div>
+      <div id="shopGrid" class="grid gap-5 sm:grid-cols-2 lg:grid-cols-3"></div>
     </section>
 
     <!-- ======================= ACTIVE GAME VIEW ======================= -->
@@ -1785,6 +1802,8 @@
         gamesPlayed: 0,
         totalScore: 0
       },
+      zents: 0,
+      owned: [],
       friends: [],
       daily: {
         completed: {},
@@ -1965,7 +1984,7 @@
     }
 
     function showView(id) {
-      ['view-hub', 'view-queue', 'view-lobby', 'view-daily', 'view-game', 'view-victory'].forEach(v => {
+      ['view-hub', 'view-queue', 'view-lobby', 'view-daily', 'view-shop', 'view-game', 'view-victory'].forEach(v => {
         document.getElementById(v).classList.toggle('hidden', v !== id);
       });
       if (id !== 'view-queue') stopQueueTimer();
@@ -1983,6 +2002,7 @@
       playTone(480, 0.04);
       setActiveTabUI(tab);
       if (tab === 'hub') showView('view-hub');
+      else if (tab === 'shop') { renderShop(); showView('view-shop'); }
       else if (tab === 'daily') { renderDailyView(); showView('view-daily'); }
       else {
         const players = soloMode
@@ -2285,9 +2305,79 @@
       const initial = (p.name || 'G').charAt(0).toUpperCase();
       document.getElementById('headerAvatar').textContent = initial;
       document.getElementById('headerAvatar').style.backgroundColor = p.color;
+      paintAvatar('headerAvatar');
       document.getElementById('headerUsername').textContent = p.name;
       document.getElementById('friendCountBadge').textContent = appState.friends.length;
       document.getElementById('drawerMyCode').textContent = p.friendCode;
+    }
+
+    /* =====================================================================
+       ITEM SHOP
+       ===================================================================== */
+    const SHOP_ITEMS = [
+      { id: 'lauren', name: 'Lauren', price: 1, desc: 'Loves to say "like".', svg: `<svg viewBox="0 0 100 100" role="img" aria-label="Lauren, a girl with brown hair and dark blue eyes" style="width:100%;height:100%;display:block">
+        <rect width="100" height="100" fill="#FDE7C8"/>
+        <path d="M20 88C13 42 25 12 50 12s37 30 30 76z" fill="#6B3F22"/>
+        <path d="M22 100c2-15 13-21 28-21s26 6 28 21z" fill="#7C3AED"/>
+        <path d="M43 66h14v15q-7 7-14 0z" fill="#EDB992"/>
+        <ellipse cx="50" cy="50" rx="21" ry="24" fill="#F8CFAB"/>
+        <path d="M28 49C27 27 38 19 50 19s23 8 22 30c-5-5-9-11-11-17-8 8-20 12-33 17z" fill="#7F4C2A"/>
+        <ellipse cx="41.5" cy="52" rx="4.6" ry="5.2" fill="#fff"/><ellipse cx="58.5" cy="52" rx="4.6" ry="5.2" fill="#fff"/>
+        <circle cx="41.5" cy="52.4" r="3.6" fill="#1E3A8A"/><circle cx="58.5" cy="52.4" r="3.6" fill="#1E3A8A"/>
+        <circle cx="41.5" cy="52.4" r="1.6" fill="#0B1633"/><circle cx="58.5" cy="52.4" r="1.6" fill="#0B1633"/>
+        <circle cx="42.8" cy="51" r="1" fill="#fff"/><circle cx="59.8" cy="51" r="1" fill="#fff"/>
+        <path d="M37 44.5q4.500-2.500 8.500-.5M54.500 44q4-2 8.500.5" fill="none" stroke="#5A3319" stroke-width="1.600" stroke-linecap="round"/>
+        <circle cx="36" cy="60" r="3.200" fill="#F4A58A" opacity=".55"/><circle cx="64" cy="60" r="3.200" fill="#F4A58A" opacity=".55"/>
+        <path d="M43 62.500q7 7 14 0" fill="none" stroke="#B4503F" stroke-width="2" stroke-linecap="round"/>
+      </svg>` }
+    ];
+
+    function paintAvatar(elId) {
+      const item = SHOP_ITEMS.find(x => x.id === appState.profile.avatar && appState.owned.includes(x.id));
+      if (!item) return;
+      const el = document.getElementById(elId);
+      el.innerHTML = item.svg;
+      el.style.overflow = 'hidden';
+    }
+
+    function earnZent() {
+      appState.zents = (appState.zents || 0) + 1;
+      saveState();
+      showToast('+1 Zent earned!');
+    }
+
+    function renderShop() {
+      document.getElementById('shopBalance').textContent = appState.zents;
+      document.getElementById('shopGrid').innerHTML = SHOP_ITEMS.map(x => {
+        const owned = appState.owned.includes(x.id), on = owned && appState.profile.avatar === x.id;
+        const label = on ? 'Stop using' : owned ? 'Use avatar' : `Unlock for ${x.price} Zent${x.price === 1 ? '' : 's'}`;
+        return `
+          <div class="z-card rounded-2xl p-5">
+            <div class="relative mx-auto h-40 w-40 overflow-hidden rounded-2xl">${x.svg}${owned ? '' : '<span class="absolute right-2 top-2 rounded-lg bg-slate-900 px-2 py-1 text-sm" title="Locked">🔒</span>'}</div>
+            <h2 class="mt-4 text-lg font-extrabold z-text-primary">${escapeHtml(x.name)}</h2>
+            <p class="text-sm z-text-secondary">${escapeHtml(x.desc)}</p>
+            <button onclick="${owned ? 'useItem' : 'buyItem'}('${x.id}')" class="mt-4 w-full rounded-xl bg-indigo-600 py-2.5 text-sm font-bold text-white hover:bg-indigo-700">${label}</button>
+          </div>`;
+      }).join('');
+    }
+
+    function buyItem(id) {
+      const x = SHOP_ITEMS.find(i => i.id === id);
+      if (!x || appState.owned.includes(id)) return;
+      if (appState.zents < x.price) return showToast('Not enough Zents. Finish a match to earn one!');
+      appState.zents -= x.price;
+      appState.owned.push(id);
+      saveState();
+      playTone(760, 0.1);
+      renderShop();
+      showToast(`${x.name} unlocked!`);
+    }
+
+    function useItem(id) {
+      appState.profile.avatar = appState.profile.avatar === id ? null : id;
+      saveState();
+      syncProfileUI();
+      renderShop();
     }
 
     function openFriendsDrawer() {
@@ -2356,6 +2446,7 @@
       document.getElementById('accountNameInput').value = p.name;
       document.getElementById('modalAvatarPreview').textContent = (p.name || 'G').charAt(0).toUpperCase();
       document.getElementById('modalAvatarPreview').style.backgroundColor = p.color;
+      paintAvatar('modalAvatarPreview');
       document.getElementById('modalUsernamePreview').textContent = p.name;
       document.getElementById('modalFriendCode').textContent = p.friendCode;
       document.getElementById('statGames').textContent = p.gamesPlayed || 0;
@@ -2647,6 +2738,7 @@
       const q = getDailyQuestion(cat, today);
       const actual = meta.actual !== undefined ? meta.actual : (q.ans || 10);
       const stats = getSimulatedStats(catKey, today, actual, score);
+      if (!appState.daily.completed[k]) earnZent();
       appState.daily.completed[k] = { score };
       const shareText = `Zentii ${label} — Day #${getDayNumber()}\nScore: ${score}/${stats.maxScore} (Beat ${stats.percentile}%!)\nStreak: 🔥 ${getStreak(catKey)}\n${emojiBar}`;
       appState.daily.completed[k] = { score, userGuess: meta.userGuess, actual, shareText };
@@ -3161,6 +3253,7 @@
 
     function showVictoryPodium() {
       clearTurnTimer();
+      earnZent();
       const sorted = [...match.players].sort((a, b) => b.score - a.score);
       appState.profile.gamesPlayed = (appState.profile.gamesPlayed || 0) + 1;
       appState.profile.totalScore = (appState.profile.totalScore || 0) + (match.players.find(p => !p.isBot)?.score || 0);
@@ -3371,6 +3464,7 @@ function onMessage(m) {
   const card = html => $('gameBody').innerHTML = `<div class="z-card space-y-4 rounded-3xl p-6 sm:p-8 z-text-primary">${html}</div>`;
   const hostBtn = (label, fn) => room.host ? `<button onclick="${fn}" class="w-full rounded-xl bg-indigo-600 py-3.5 text-sm font-extrabold text-white">${label}</button>` : '<p class="text-center text-xs z-text-muted">Waiting for the host...</p>';
   const list = rows => rows.map(x => `<div class="z-card-muted flex justify-between gap-3 rounded-xl px-4 py-3 text-sm font-bold"><span>${escapeHtml(x.name)}${x.v === undefined ? '' : `: ${x.v ? formatNum(Number(x.v), m.type === 'pir') : 'no answer'}`}</span><span class="font-mono-num text-emerald-500">${Number(x.pts)}</span></div>`).join('');
+  if (m.t === 'end') earnZent();
   if (m.t === 'end') return card(`<h2 class="text-2xl font-black">Final standings</h2>${list(m.table)}${hostBtn('Back to lobby', "send({t:'lobby'})")}`);
   const board = (i, found, all) => `<h2 class="text-xl font-extrabold">${escapeHtml(TOP10_POOL[i].title)}</h2><div class="grid gap-2 sm:grid-cols-2">${TOP10_POOL[i].items.map((x, k) => `<div class="z-card-muted rounded-xl px-3.5 py-2.5 text-sm font-bold">${k + 1}. ${all || found.includes(k) ? escapeHtml(x.name) : '— — —'}${found.includes(k) ? ' ✓' : ''}</div>`).join('')}</div>`;
   if (m.t === 'top10') {
